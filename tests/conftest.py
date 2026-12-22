@@ -3,7 +3,6 @@ import pytest
 from proofline import synth
 from proofline.audit import AuditLog
 from proofline.clock import DeterministicClock
-from proofline.contracts import RiskEvent
 from proofline.investigation import Investigation
 
 
@@ -16,9 +15,7 @@ def db_path(tmp_path_factory):
 
 @pytest.fixture
 def risk():
-    r = synth.example_risk_event()
-    return RiskEvent(**{**r, "detection_evidence": tuple(r["detection_evidence"]),
-                        "source_refs": tuple(r["source_refs"])})
+    return synth.example_risk()
 
 
 @pytest.fixture

@@ -6,7 +6,8 @@
   },
   "roles": {
     "investigation-agent": {
-      "tools": ["get_entity", "list_invoices", "list_transactions", "monthly_invoice_summary"],
+      "tools": ["get_entity", "list_invoices", "list_transactions", "monthly_invoice_summary",
+                "list_credit_notes", "list_journal_entries"],
       "purposes": ["risk-case-investigation"],
       "max_rows": 500,
       "max_scope_entities": 8,

@@ -51,6 +51,13 @@ class Gateway:
         self.audit.append(principal_id, "case_opened",
                           {"case_id": case_id, "scope": sorted(entity_ids)})
 
+    def restore_case(self, case_id: str, entity_ids: list[str], principal_id: str) -> None:
+        """Reattach a case after a restart. The scope comes from the checkpoint file, so that
+        file needs the same protection as the audit log."""
+        self._scopes[case_id] = set(entity_ids)
+        self.audit.append(principal_id, "case_restored",
+                          {"case_id": case_id, "scope": sorted(entity_ids)})
+
     def scope(self, case_id: str) -> set[str]:
         return set(self._scopes.get(case_id, ()))
 

@@ -18,7 +18,8 @@ from proofline.contracts import EvidenceItem, ToolCall
 from proofline.gateway import open_readonly
 
 SOURCE_SYSTEM = "proofline-demo-db"
-PK = {"invoices": "invoice_id", "transactions": "txn_id", "entities": "entity_id"}
+PK = {"invoices": "invoice_id", "transactions": "txn_id", "entities": "entity_id",
+      "credit_notes": "credit_id", "journal_entries": "entry_id"}
 REQUIRED = {"entity_profile": 1, "invoice": 1, "transaction": 1, "monthly_summary": 3}
 
 # Instruction-like text inside data fields. Detection is advisory: the real defence is that
@@ -48,6 +49,13 @@ class EvidenceStore:
         self._clock = clock
         self.items: dict[str, EvidenceItem] = {}
         self._by_ref: dict[str, str] = {}
+
+    @classmethod
+    def restore(cls, case_id: str, clock: Clock, items: list[EvidenceItem]) -> EvidenceStore:
+        store = cls(case_id, clock)
+        store.items = {i.evidence_id: i for i in items}
+        store._by_ref = {i.record_ref: i.evidence_id for i in items}
+        return store
 
     def add(self, records: list[dict[str, Any]], call: ToolCall) -> list[EvidenceItem]:
         added: list[EvidenceItem] = []
@@ -103,7 +111,7 @@ def _numeric_problems(item: EvidenceItem) -> list[str]:
             problems.append("amount_not_positive_integer")
         elif not isinstance(p.get("tax_cents"), int) or not 0 <= p["tax_cents"] <= p["amount_cents"]:
             problems.append("tax_out_of_range")
-    elif item.kind == "transaction":
+    elif item.kind in ("transaction", "credit_note"):
         if not isinstance(p.get("amount_cents"), int) or p["amount_cents"] <= 0:
             problems.append("amount_not_positive_integer")
     elif item.kind == "monthly_summary":
@@ -111,6 +119,9 @@ def _numeric_problems(item: EvidenceItem) -> list[str]:
             problems.append("count_not_positive")
         if not isinstance(p.get("total_cents"), int) or p["total_cents"] < 0:
             problems.append("total_negative")
+    elif item.kind == "journal_entry":
+        if p.get("receivable_cents") != p.get("revenue_cents", 0) + p.get("tax_cents", 0):
+            problems.append("entry_unbalanced")
     elif item.kind == "entity_profile":
         try:
             date.fromisoformat(p["registered_on"])

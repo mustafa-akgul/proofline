@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "proofline"
-version = "0.1.0"
+version = "0.2.0"
 description = "Evidence-grounded investigation agent: a risk event becomes a verified, traceable case file, and a human decides."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,7 +12,8 @@ authors = [{ name = "Mustafa Talha Akgül" }]
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+graph = ["langgraph>=1.0", "langgraph-checkpoint-sqlite>=3.0"]
+dev = ["pytest>=8", "proofline[graph]"]
 
 [project.scripts]
 proofline = "proofline.cli:main"

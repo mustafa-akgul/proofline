@@ -97,6 +97,69 @@ def unsettled_finding(store: EvidenceStore, risk: RiskEvent) -> Finding | None:
                     "unsettled_ids": [i.evidence_id for i in unsettled]})
 
 
+def booked_invoice_ids(store: EvidenceStore) -> set[str]:
+    return {j.payload["doc_ref"] for j in store.validated("journal_entry")}
+
+
+def double_payment_finding(store: EvidenceStore, risk: RiskEvent) -> Finding | None:
+    groups: dict[str, list[EvidenceItem]] = {}
+    for t in store.validated("transaction"):
+        if t.payload.get("ref_invoice_id"):
+            groups.setdefault(t.payload["ref_invoice_id"], []).append(t)
+    for inv_id, items in sorted(groups.items()):
+        if len(items) > 1 and len({t.payload["amount_cents"] for t in items}) == 1:
+            return Finding("F-DOUBLE-PAYMENT", "double_payment",
+                           "One invoice paid more than once for the same amount", "confirmed",
+                           [t.evidence_id for t in items],
+                           {"invoice_id": inv_id, "ids": [t.evidence_id for t in items]})
+    return None
+
+
+def over_credit_finding(store: EvidenceStore, risk: RiskEvent) -> Finding | None:
+    groups: dict[str, list[EvidenceItem]] = {}
+    for c in store.validated("credit_note"):
+        groups.setdefault(c.payload["invoice_id"], []).append(c)
+    for inv_id, notes in sorted(groups.items()):
+        invoice = store.by_ref(f"invoices:{inv_id}")
+        if invoice is None or invoice.validation_status != "validated":
+            continue
+        if sum(c.payload["amount_cents"] for c in notes) > invoice.payload["amount_cents"]:
+            ids = [c.evidence_id for c in notes]
+            return Finding("F-OVER-CREDIT", "credit_exceeds_invoice",
+                           "Credit notes exceed the invoice they correct", "confirmed",
+                           ids + [invoice.evidence_id],
+                           {"invoice_id": inv_id, "note_ids": ids, "invoice_ev": invoice.evidence_id})
+    return None
+
+
+def misbooked_finding(store: EvidenceStore, risk: RiskEvent) -> Finding | None:
+    for j in store.validated("journal_entry"):
+        invoice = store.by_ref(f"invoices:{j.payload['doc_ref']}")
+        if invoice is None or invoice.validation_status != "validated":
+            continue
+        if j.payload["revenue_cents"] != invoice.payload["amount_cents"]:
+            return Finding("F-MISBOOKED", "journal_amount_mismatch",
+                           "Journal revenue differs from the invoice amount", "confirmed",
+                           [invoice.evidence_id, j.evidence_id],
+                           {"invoice_ev": invoice.evidence_id, "entry_ev": j.evidence_id})
+    return None
+
+
+def unbooked_finding(store: EvidenceStore, risk: RiskEvent) -> Finding | None:
+    if not store.validated("journal_entry"):
+        return None
+    month, booked = window_month(risk), booked_invoice_ids(store)
+    issued = [i for i in _inv(store) if i.payload["issuer_id"] == risk.entity_ref
+              and i.payload["issue_date"].startswith(month)]
+    missing = [i for i in issued if i.payload["invoice_id"] not in booked]
+    if not missing:
+        return None
+    return Finding("F-UNBOOKED", "invoice_not_booked", "Issued invoices with no journal entry",
+                   "confirmed", [i.evidence_id for i in issued],
+                   {"month": month, "all_ids": [i.evidence_id for i in issued],
+                    "missing_ids": [i.evidence_id for i in missing]})
+
+
 def circular_finding(store: EvidenceStore, risk: RiskEvent) -> Finding | None:
     suspect = risk.entity_ref
     invoices = sorted(_inv(store), key=lambda i: (i.payload["issue_date"], i.payload["invoice_id"]))
@@ -148,12 +211,13 @@ def circular_finding(store: EvidenceStore, risk: RiskEvent) -> Finding | None:
 
 
 def analyze(store: EvidenceStore, risk: RiskEvent) -> list[Finding]:
-    fns = (volume_finding, circular_finding, unsettled_finding, tax_finding, duplicate_finding)
+    fns = (volume_finding, circular_finding, unsettled_finding, tax_finding, duplicate_finding,
+           double_payment_finding, over_credit_finding, misbooked_finding, unbooked_finding)
     return [f for fn in fns if (f := fn(store, risk))]
 
 
 def timeline(store: EvidenceStore) -> list[dict[str, str]]:
-    """Dated events from validated invoice and payment evidence, oldest first."""
+    """Dated events from validated invoice, payment and credit note evidence, oldest first."""
     events = []
     for i in store.validated("invoice"):
         p = i.payload
@@ -164,6 +228,11 @@ def timeline(store: EvidenceStore) -> list[dict[str, str]]:
         p = t.payload
         events.append({"date": p["txn_date"], "evidence_id": t.evidence_id,
                        "event": f"Payment {p['txn_id']} {p['payer_id']} -> {p['payee_id']}",
+                       "amount_cents": p["amount_cents"]})
+    for c in store.validated("credit_note"):
+        p = c.payload
+        events.append({"date": p["issue_date"], "evidence_id": c.evidence_id,
+                       "event": f"Credit note {p['credit_id']} on {p['invoice_id']}",
                        "amount_cents": p["amount_cents"]})
     return sorted(events, key=lambda e: (e["date"], e["evidence_id"]))
 

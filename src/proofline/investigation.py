@@ -1,8 +1,8 @@
 """Orchestrator: plan -> collect (through the gateway) -> validate -> analyze -> narrate ->
 verify -> package -> human review. Evidence requests from the reviewer re-enter at planning.
 
-A plain state machine rather than a framework: every transition is explicit, audited, and
-easy to test. The design notes how the same graph would map onto LangGraph.
+Each stage is one method. `run` and `review` chain them as a plain state machine with no
+dependencies; `graph.py` runs the same methods as LangGraph nodes with durable checkpoints.
 """
 
 from __future__ import annotations
@@ -52,23 +52,22 @@ class Investigation:
         self.narrator = narrator or TemplateNarrator()
         self.agent_id = agent_id
         self.gateway = Gateway(db_path, audit, clock)
-        self._call_no = 0
+        self.last_call_no = 0
         self.calls: dict[str, ToolCall] = {}
 
     # -- helpers ----------------------------------------------------------------------
     def _call(self, case_id: str, step: str, tool: str, args: dict[str, Any]) -> ToolCall:
-        self._call_no += 1
-        call = ToolCall(f"call-{self._call_no:04d}", case_id, step, tool, args, PURPOSE, self.agent_id)
+        self.last_call_no += 1
+        call = ToolCall(f"call-{self.last_call_no:04d}", case_id, step, tool, args, PURPOSE, self.agent_id)
         self.calls[call.call_id] = call
         return call
 
     def _step(self, case_id: str, step: str, **detail: Any) -> None:
         self.audit.append(self.agent_id, "step", {"case_id": case_id, "step": step, **detail})
 
-    # -- main pipeline ----------------------------------------------------------------
-    def run(self, risk: RiskEvent, version: int = 1,
-            extra_calls: list[dict[str, Any]] | None = None) -> Case:
-        case_id = f"CASE-{risk.risk_id}"
+    # -- stages -----------------------------------------------------------------------
+    def collect(self, case_id: str, risk: RiskEvent, version: int,
+                extra_calls: list[dict[str, Any]]) -> tuple[EvidenceStore, list[GatewayDecision]]:
         if not self.gateway.scope(case_id):
             self.gateway.open_case(case_id, [risk.entity_ref], self.agent_id)
         self._step(case_id, "plan", version=version, entity=risk.entity_ref, category=risk.risk_category)
@@ -76,9 +75,11 @@ class Investigation:
         plan = [("get_entity", {"entity_id": risk.entity_ref}),
                 ("list_invoices", {"entity_id": risk.entity_ref, "role": "any"}),
                 ("list_transactions", {"entity_id": risk.entity_ref}),
-                ("monthly_invoice_summary", {"entity_id": risk.entity_ref})]
+                ("monthly_invoice_summary", {"entity_id": risk.entity_ref}),
+                ("list_credit_notes", {"entity_id": risk.entity_ref}),
+                ("list_journal_entries", {"entity_id": risk.entity_ref})]
         plan += [(c["tool"], {k: v for k, v in c.items() if k not in ("tool", "reason")})
-                 for c in (extra_calls or [])]
+                 for c in extra_calls]
 
         store = EvidenceStore(case_id, self.clock)
         decisions: list[GatewayDecision] = []
@@ -90,15 +91,32 @@ class Investigation:
                 store.add(records, call)
         self._step(case_id, "collect", evidence=len(store.items),
                    denied=sum(d.decision == "deny" for d in decisions))
+        return store, decisions
 
+    def validate(self, case_id: str, store: EvidenceStore) -> dict[str, Any]:
         validation = validate(store, self.db_path)
         self._step(case_id, "validate", validated=validation["validated"],
                    rejected=len(validation["rejected"]), missing=len(validation["missing"]))
+        return validation
 
+    def analyze(self, case_id: str, store: EvidenceStore, risk: RiskEvent) -> list[Finding]:
         findings = analysis.analyze(store, risk)
         self._step(case_id, "analyze", findings=[f.code for f in findings])
+        return findings
 
-        claims, rounds = self._narrate_and_verify(case_id, findings, store, risk)
+    def verify(self, case_id: str, claims: list[Claim], store: EvidenceStore, n: int) -> dict[str, Any]:
+        """Set each claim's status and return the record of draft round `n`."""
+        verify_claims(claims, store)
+        bad = [c for c in claims if c.status == "rejected"]
+        self._step(case_id, "verify", round=n, drafted=len(claims), rejected=len(bad))
+        return {"round": n, "drafted": len(claims),
+                "verified": [c.claim_id for c in claims if c.status == "verified"],
+                "rejected": [{"claim_id": c.claim_id, "statement": c.statement,
+                              "reasons": list(c.reasons)} for c in bad]}
+
+    def package(self, case_id: str, version: int, risk: RiskEvent, store: EvidenceStore,
+                decisions: list[GatewayDecision], validation: dict[str, Any], findings: list[Finding],
+                claims: list[Claim], rounds: list[dict[str, Any]]) -> Case:
         verified = [c for c in claims if c.status == "verified"]
         withheld = [c for c in claims if c.status == "rejected"]
 
@@ -108,23 +126,23 @@ class Investigation:
         self._step(case_id, "package", claims_verified=len(verified), claims_withheld=len(withheld))
         return case
 
-    def _narrate_and_verify(self, case_id: str, findings: list[Finding], store: EvidenceStore,
-                            risk: RiskEvent) -> tuple[list[Claim], list[dict[str, Any]]]:
+    # -- state machine ----------------------------------------------------------------
+    def run(self, risk: RiskEvent, version: int = 1,
+            extra_calls: list[dict[str, Any]] | None = None) -> Case:
+        case_id = f"CASE-{risk.risk_id}"
+        store, decisions = self.collect(case_id, risk, version, extra_calls or [])
+        validation = self.validate(case_id, store)
+        findings = self.analyze(case_id, store, risk)
         rounds: list[dict[str, Any]] = []
         feedback: list[Claim] | None = None
         claims: list[Claim] = []
-        for n in range(1, MAX_DRAFT_ROUNDS + 1):
-            claims = verify_claims(self.narrator.draft(findings, store, risk, feedback), store)
-            bad = [c for c in claims if c.status == "rejected"]
-            rounds.append({"round": n, "drafted": len(claims),
-                           "verified": [c.claim_id for c in claims if c.status == "verified"],
-                           "rejected": [{"claim_id": c.claim_id, "statement": c.statement,
-                                         "reasons": list(c.reasons)} for c in bad]})
-            self._step(case_id, "verify", round=n, drafted=len(claims), rejected=len(bad))
-            if not bad:
+        while len(rounds) < MAX_DRAFT_ROUNDS:
+            claims = self.narrator.draft(findings, store, risk, feedback)
+            rounds.append(self.verify(case_id, claims, store, len(rounds) + 1))
+            feedback = [c for c in claims if c.status == "rejected"]
+            if not feedback:
                 break
-            feedback = bad
-        return claims, rounds
+        return self.package(case_id, version, risk, store, decisions, validation, findings, claims, rounds)
 
     @staticmethod
     def _suggest_requests(findings: list[Finding], validation: dict[str, Any]) -> list[dict[str, Any]]:
@@ -142,8 +160,16 @@ class Investigation:
 
     # -- human review -----------------------------------------------------------------
     def review(self, case: Case, decision: ReviewDecision) -> Case:
-        """Record a reviewer decision. Only a principal whose role allows it may do so, and an
-        approval records the decision; it triggers no external action."""
+        """Record a reviewer decision and, if more evidence was requested, run the next version."""
+        granted = self.record_decision(case, decision)
+        return case if granted is None else self.run(case.risk, version=case.version + 1, extra_calls=granted)
+
+    def record_decision(self, case: Case, decision: ReviewDecision) -> list[dict[str, Any]] | None:
+        """Only a principal whose role allows it may decide, and an approval records the decision;
+        it triggers no external action. Returns the evidence calls granted for the next version,
+        or None when the case is finished."""
+        if decision.decision not in ("approve", "reject", "request_evidence"):
+            raise ValueError(f"unknown decision {decision.decision}")
         if not self.gateway.may_record_decision(decision.reviewer_id):
             self.audit.append(decision.reviewer_id, "review_denied",
                               {"case_id": case.case_id, "decision": decision.decision})
@@ -156,12 +182,10 @@ class Investigation:
                              "requested_evidence": list(decision.requested_evidence)})
         if decision.decision == "approve":
             case.status = "APPROVED"
-            return case
+            return None
         if decision.decision == "reject":
             case.status = "CLOSED"
-            return case
-        if decision.decision != "request_evidence":
-            raise ValueError(f"unknown decision {decision.decision}")
+            return None
 
         case.status = "EVIDENCE_REQUESTED"
         granted: list[dict[str, Any]] = []
@@ -177,7 +201,7 @@ class Investigation:
                 if self.gateway.grant_scope(case.case_id, ent, decision.reviewer_id, just).decision != "allow":
                     continue
             granted.append(req)
-        return self.run(case.risk, version=case.version + 1, extra_calls=granted)
+        return granted
 
     @staticmethod
     def _justification_for(store: EvidenceStore, entity_id: str) -> EvidenceItem | None:

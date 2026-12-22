@@ -2,8 +2,8 @@
 
 A claim is accepted only if every cited evidence record exists and is validated, every
 number in the statement is backed by a fact recomputed from that evidence, every record id
-mentioned is cited, the structural checks (closed chain, same invoice number, ...) hold,
-and the wording stays on the evidence side of the decision boundary: no legal conclusions.
+or date mentioned is cited, the structural checks (closed chain, same invoice number, ...)
+hold, a hypothesis is worded as one, and the wording stays on the evidence side of the decision boundary: no legal conclusions.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import re
 import statistics
 from typing import Any
 
-from proofline.analysis import paid_invoice_ids, tax_mismatch
+from proofline.analysis import booked_invoice_ids, paid_invoice_ids, tax_mismatch
 from proofline.contracts import Claim, EvidenceItem, Fact
 from proofline.evidence import EvidenceStore
 
@@ -22,7 +22,9 @@ ID_RE = re.compile(
     r"|\b\d{4}-\d{2}(?:-\d{2})?\b"                    # dates and months
 )
 NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
-RECORD_ID_RE = re.compile(r"\b(?:INV|TXN)-\d+\b|\bE\d{3}\b")
+RECORD_ID_RE = re.compile(r"\b(?:INV|TXN|CRN|JE)-\d+\b|\bE\d{3}\b")
+DATE_RE = re.compile(r"(?<![\w-])\d{4}-\d{2}(?:-\d{2})?(?![\w-])")
+HEDGE_RE = re.compile(r"\b(cannot|can not|could not|not|un)\s*(be\s+)?confirm\w*", re.IGNORECASE)
 LEGAL_RE = re.compile(
     r"\b(fraud\w*|guilt\w*|criminal\w*|illegal\w*|evad\w+|evasion|launder\w*|crime\w*|"
     r"offen[cs]e\w*|violat\w+|committed)\b", re.IGNORECASE)
@@ -36,10 +38,17 @@ def _unsettled(item: EvidenceItem, store: EvidenceStore) -> bool:
     return item.kind == "invoice" and item.payload["invoice_id"] not in paid_invoice_ids(store)
 
 
+def _unbooked(item: EvidenceItem, store: EvidenceStore) -> bool:
+    return item.kind == "invoice" and item.payload["invoice_id"] not in booked_invoice_ids(store)
+
+
 PREDICATES = {
     "tax_mismatch": lambda item, store: tax_mismatch(item),
     "unsettled": _unsettled,
+    "unbooked": _unbooked,
 }
+# An absence can only be claimed when the records it is judged against were collected.
+PREDICATE_NEEDS = {"unsettled": "transaction", "unbooked": "journal_entry"}
 
 
 def compute_fact(fact: Fact, store: EvidenceStore) -> float:
@@ -53,8 +62,9 @@ def compute_fact(fact: Fact, store: EvidenceStore) -> float:
         return float(len(items))
     if fact.agg == "count_where":
         pred = PREDICATES[fact.pred or ""]
-        if fact.pred == "unsettled" and not store.validated("transaction"):
-            raise ValueError("predicate 'unsettled' needs validated transaction evidence")
+        need = PREDICATE_NEEDS.get(fact.pred or "")
+        if need and not store.validated(need):
+            raise ValueError(f"predicate '{fact.pred}' needs validated {need} evidence")
         return float(sum(1 for i in items if pred(i, store)))
     values = [i.payload[fact.field] for i in items]
     return float({"sum": sum, "max": max, "min": min, "median": statistics.median}[fact.agg](values))
@@ -85,6 +95,10 @@ def _check(check: dict[str, Any], store: EvidenceStore) -> str | None:
     elif op == "within_ratio":
         vals = [p[check["field"]] for p in ps]
         ok = max(vals) / min(vals) <= 1 + check["ratio"]
+    elif op == "sum_exceeds":     # last record is the reference
+        ok = sum(p[check["field"]] for p in ps[:-1]) > ps[-1][check["field"]]
+    elif op == "differs":         # one field of the first record against one of the second
+        ok = ps[0][check["fields"][0]] != ps[1][check["fields"][1]]
     elif op == "all_pred":
         ok = all(PREDICATES[check["pred"]](i, store) for i in items if i)
     else:
@@ -142,6 +156,14 @@ def verify_claim(claim: Claim, store: EvidenceStore) -> Claim:
     for rid in set(RECORD_ID_RE.findall(claim.statement)):
         if rid not in known:
             reasons.append(f"uncited_record_id:{rid}")
+    # Dates are not numbers to recompute, but they must still occur in the cited records.
+    dates = {v for v in known if DATE_RE.fullmatch(v)}
+    for day in set(DATE_RE.findall(claim.statement)):
+        if day not in dates and not any(d.startswith(f"{day}-") for d in dates):
+            reasons.append(f"uncited_date:{day}")
+
+    if claim.kind == "hypothesis" and not HEDGE_RE.search(claim.statement):
+        reasons.append("hypothesis_stated_as_fact")
 
     for check in claim.checks:
         if problem := _check(check, store):

@@ -48,6 +48,8 @@ def build_package(case: Case, audit: AuditLog) -> dict[str, Any]:
                     for m in case.validation["missing"]]
     uncertainty += ["Absence of a payment is judged only against the collected transaction records"
                     for f in case.findings if f.code == "no_matching_payment"]
+    uncertainty += ["Absence of a journal entry is judged only against the collected journal records"
+                    for f in case.findings if f.code == "invoice_not_booked"]
     integrity = [{"evidence_id": i.evidence_id, "record_ref": i.record_ref, "flags": i.text_flags,
                   "handling": "free-text field excluded from narrative input; record kept as evidence"}
                  for i in store.items.values() if i.text_flags]

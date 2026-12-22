@@ -53,6 +53,20 @@ def list_transactions(conn, args, limit) -> Records:
     return [_record("transaction", f"transactions:{r['txn_id']}", r, sql, p) for r in _rows(conn, sql, p)]
 
 
+def list_credit_notes(conn, args, limit) -> Records:
+    eid = args["entity_id"]
+    sql = ("SELECT * FROM credit_notes WHERE issuer_id = ? OR recipient_id = ? "
+           f"ORDER BY issue_date, credit_id LIMIT {limit + 1}")
+    p = (eid, eid)
+    return [_record("credit_note", f"credit_notes:{r['credit_id']}", r, sql, p) for r in _rows(conn, sql, p)]
+
+
+def list_journal_entries(conn, args, limit) -> Records:
+    sql = f"SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT {limit + 1}"
+    p = (args["entity_id"],)
+    return [_record("journal_entry", f"journal_entries:{r['entry_id']}", r, sql, p) for r in _rows(conn, sql, p)]
+
+
 MONTHLY_SQL = (
     "SELECT substr(issue_date,1,7) AS month, COUNT(*) AS invoice_count, "
     "SUM(amount_cents) AS total_cents FROM invoices "
@@ -86,6 +100,9 @@ REGISTRY: dict[str, ToolSpec] = {
         ToolSpec("list_transactions", "read", ("entity_id",), list_transactions, "Payments of an entity"),
         ToolSpec("monthly_invoice_summary", "read", ("entity_id",), monthly_invoice_summary,
                  "Issued invoices per month, one record per month"),
+        ToolSpec("list_credit_notes", "read", ("entity_id",), list_credit_notes, "Credit notes of an entity"),
+        ToolSpec("list_journal_entries", "read", ("entity_id",), list_journal_entries,
+                 "Sales journal entries of an entity"),
         ToolSpec("flag_entity", "write", ("entity_id",), _refuse("flag_entity"), "Mark an entity"),
         ToolSpec("issue_notice", "enforcement", ("entity_id",), _refuse("issue_notice"), "Send a notice"),
         ToolSpec("freeze_account", "enforcement", ("entity_id",), _refuse("freeze_account"), "Freeze funds"),

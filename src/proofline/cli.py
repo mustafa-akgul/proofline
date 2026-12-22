@@ -1,21 +1,23 @@
-"""Command line: `python -m proofline demo` runs the whole story end to end."""
+"""Command line. `python -m proofline demo` runs the whole story end to end."""
 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from proofline import synth
 from proofline.audit import AuditLog
 from proofline.casepkg import build_package, render_html, render_markdown
 from proofline.clock import Clock, DeterministicClock
-from proofline.contracts import ReviewDecision, RiskEvent
+from proofline.contracts import ReviewDecision
 from proofline.investigation import PURPOSE, Investigation
-from proofline.narrator import SimulatedFaultyNarrator, TemplateNarrator
+from proofline.llm import ModelUnavailable, OllamaModel
+from proofline.narrator import LLMNarrator, Narrator, SimulatedFaultyNarrator, TemplateNarrator
 
 USE_COLOR = (sys.stdout.isatty() or "PROOFLINE_COLOR" in os.environ) and "NO_COLOR" not in os.environ
 
@@ -31,7 +33,7 @@ def bold(t: str) -> str: return _c("1", t)
 def warn(t: str) -> str: return _c("33", t)
 
 
-def run_demo(out_dir: Path, live_clock: bool = False, faulty: bool = True,
+def run_demo(out_dir: Path, live_clock: bool = False, narrator: Narrator | None = None,
              say: Callable[[str], None] = print) -> dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     db, audit_path = out_dir / "synthetic.db", out_dir / "audit.db"
@@ -39,19 +41,18 @@ def run_demo(out_dir: Path, live_clock: bool = False, faulty: bool = True,
         p.unlink(missing_ok=True)
     clock: Clock = Clock() if live_clock else DeterministicClock()
 
-    say(bold("Proofline demo") + dim("  synthetic data, no API key, scripted human reviewer"))
+    writer = "sentences by a local model" if isinstance(narrator, LLMNarrator) else "no API key"
+    say(bold("Proofline demo") + dim(f"  synthetic data, {writer}, scripted human reviewer"))
     counts = synth.generate(str(db))
     say(f"{ok('+')} synthetic data: {counts['entities']} entities, {counts['invoices']} invoices, "
-        f"{counts['transactions']} payments")
+        f"{counts['transactions']} payments, {counts['journal_entries']} journal entries")
 
-    risk = RiskEvent(**{**synth.example_risk_event(),
-                        "detection_evidence": tuple(synth.example_risk_event()["detection_evidence"]),
-                        "source_refs": tuple(synth.example_risk_event()["source_refs"])})
+    risk = synth.example_risk()
     say(f"{ok('+')} risk event {risk.risk_id}: {risk.entity_ref}, {risk.risk_category} "
         f"{dim('(score ' + str(risk.risk_score) + ', synthetic input)')}")
 
     audit = AuditLog(str(audit_path), clock)
-    inv = Investigation(str(db), audit, clock, SimulatedFaultyNarrator() if faulty else TemplateNarrator())
+    inv = Investigation(str(db), audit, clock, narrator or SimulatedFaultyNarrator())
 
     say("\n" + bold("1  Governed collection") + dim("  every call passes the policy gateway"))
     case1 = inv.run(risk, version=1)
@@ -128,22 +129,121 @@ def cmd_audit_verify(path: str) -> int:
     return 0 if valid else 1
 
 
+def _narrator(args: argparse.Namespace) -> Narrator:
+    return LLMNarrator(OllamaModel(args.model, args.host)) if args.model else TemplateNarrator()
+
+
+@contextlib.contextmanager
+def _open_graph(out_dir: Path, args: argparse.Namespace) -> Iterator[Any]:
+    try:
+        from langgraph.checkpoint.sqlite import SqliteSaver
+
+        from proofline.graph import GraphInvestigation
+    except ImportError:
+        raise SystemExit('this command needs LangGraph: pip install -e ".[graph]"') from None
+    clock = Clock()
+    inv = Investigation(str(out_dir / "synthetic.db"), AuditLog(str(out_dir / "audit.db"), clock), clock,
+                        _narrator(args))
+    with SqliteSaver.from_conn_string(str(out_dir / "checkpoints.db")) as saver:
+        yield GraphInvestigation(inv, saver)
+
+
+def cmd_case(args: argparse.Namespace) -> int:
+    """`case start` runs until the review and exits. `case decide` continues in a new process,
+    and `case resume` picks up a case whose process died."""
+    out_dir, risk = Path(args.out), synth.example_risk()
+    case_id = f"CASE-{risk.risk_id}"
+    if args.action == "start":
+        out_dir.mkdir(parents=True, exist_ok=True)
+        if (out_dir / "checkpoints.db").exists():
+            raise SystemExit(f"{out_dir} already holds a case; decide it or choose another --out")
+        for name in ("synthetic.db", "audit.db"):
+            (out_dir / name).unlink(missing_ok=True)
+        synth.generate(str(out_dir / "synthetic.db"))
+    elif not (out_dir / "checkpoints.db").exists():
+        raise SystemExit(f"no case in {out_dir}; run `proofline case start` first")
+
+    with _open_graph(out_dir, args) as graph:
+        if args.action == "start":
+            state = graph.start(risk)
+        elif args.action == "resume":
+            state = graph.resume(case_id)
+        else:
+            requests = ()
+            if args.decision == "request_evidence":
+                requests = tuple({k: s[k] for k in ("tool", "entity_id", "role")}
+                                 for s in graph.case(graph.state(case_id)).suggested_requests
+                                 if s["tool"] == "list_invoices")
+            state = graph.decide(ReviewDecision(case_id, args.decision, args.reviewer, args.rationale,
+                                                requests, Clock().now()))
+        case = graph.case(state)
+        pkg = build_package(case, graph.inv.audit)
+    (out_dir / f"case_v{case.version}.json").write_text(json.dumps(pkg, indent=2, ensure_ascii=False),
+                                                         encoding="utf-8")
+    (out_dir / f"case_v{case.version}.md").write_text(render_markdown(pkg), encoding="utf-8")
+    print(f"{bold(case.case_id)} version {case.version}: {case.status}")
+    print(f"{len(case.claims)} verified claims, {len(case.withheld)} withheld, "
+          f"{len(case.draft_rounds)} draft round(s), scope {', '.join(case.scope)}")
+    for s in case.suggested_requests:
+        print(f"{warn('?')} {s['tool']} {s['entity_id']}: {s['reason']}")
+    if case.status == "PENDING_REVIEW":
+        print(dim(f"Stopped at the review. Continue any time: python -m proofline case decide "
+                  f"--out {out_dir.as_posix()} --decision approve|reject|request_evidence"))
+    return 0
+
+
+def cmd_measure(args: argparse.Namespace) -> int:
+    from proofline.measure import measure
+
+    result = measure(OllamaModel(args.model, args.host, temperature=args.temperature), args.runs)
+    Path(args.out).write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(json.dumps({k: v for k, v in result.items() if k != "accepted_sentences_to_read"}, indent=2))
+    print(f"\nWrote {args.out}. Read `accepted_sentences_to_read`: the verifier checks numbers, ids, dates "
+          f"and wording, not the meaning of a sentence.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+    model = argparse.ArgumentParser(add_help=False)
+    model.add_argument("--host", default="http://localhost:11434", help="Ollama server")
+
     ap = argparse.ArgumentParser(prog="proofline", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    d = sub.add_parser("demo", help="run the end-to-end demo on synthetic data")
+    d = sub.add_parser("demo", parents=[model], help="run the end-to-end demo on synthetic data")
     d.add_argument("--out", default="out", help="output directory (default: out)")
     d.add_argument("--live-clock", action="store_true", help="use wall-clock time instead of the fixed demo clock")
     d.add_argument("--no-faulty-draft", action="store_true", help="skip the simulated faulty first draft")
+    d.add_argument("--model", help="let this local Ollama model write the sentences")
     a = sub.add_parser("audit-verify", help="verify the hash chain of an audit database")
     a.add_argument("path")
+    c = sub.add_parser("case", parents=[model], help="run the case as a LangGraph graph that waits for the reviewer")
+    c.add_argument("action", choices=["start", "decide", "resume"])
+    c.add_argument("--out", default="out/case", help="case directory (default: out/case)")
+    c.add_argument("--model", help="let this local Ollama model write the sentences")
+    c.add_argument("--decision", choices=["approve", "reject", "request_evidence"], default="request_evidence")
+    c.add_argument("--reviewer", default="reviewer-01")
+    c.add_argument("--rationale", default="Decided on the command line.")
+    m = sub.add_parser("measure", parents=[model], help="count how often the verifier rejects a real model")
+    m.add_argument("--model", required=True, help="Ollama model name, for example qwen2.5:7b")
+    m.add_argument("--runs", type=int, default=5)
+    m.add_argument("--temperature", type=float, default=0.7)
+    m.add_argument("--out", default="measurement.json")
     args = ap.parse_args(argv)
-    if args.cmd == "demo":
-        run_demo(Path(args.out), args.live_clock, not args.no_faulty_draft)
-        return 0
-    return cmd_audit_verify(args.path)
+    try:
+        if args.cmd == "demo":
+            chosen = _narrator(args) if args.model or args.no_faulty_draft else None
+            run_demo(Path(args.out), args.live_clock, chosen)
+            return 0
+        if args.cmd == "case":
+            return cmd_case(args)
+        if args.cmd == "measure":
+            return cmd_measure(args)
+        return cmd_audit_verify(args.path)
+    except (ModelUnavailable, PermissionError, ValueError) as exc:
+        print(f"{bad('error')} {exc}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

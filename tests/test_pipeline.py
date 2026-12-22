@@ -7,7 +7,7 @@ from proofline.casepkg import build_package, render_html, render_markdown
 from proofline.cli import main, run_demo
 from proofline.contracts import ReviewDecision
 from proofline.investigation import Investigation
-from proofline.narrator import LLMNarrator, SimulatedFaultyNarrator, safe_context
+from proofline.narrator import SimulatedFaultyNarrator, safe_context
 from proofline.synth import INJECTION_NOTE
 
 
@@ -19,7 +19,9 @@ def test_v1_finds_patterns_and_keeps_the_chain_as_a_candidate(inv, risk):
     case = inv.run(risk)
     assert codes(case) == {"volume_spike": "confirmed", "candidate_invoice_chain": "candidate",
                            "no_matching_payment": "confirmed", "tax_amount_mismatch": "confirmed",
-                           "reused_invoice_number": "confirmed"}
+                           "reused_invoice_number": "confirmed", "double_payment": "confirmed",
+                           "credit_exceeds_invoice": "confirmed", "journal_amount_mismatch": "confirmed",
+                           "invoice_not_booked": "confirmed"}
     assert case.scope == ["E017"] and case.status == "PENDING_REVIEW"
     hypotheses = [c for c in case.claims if c.kind == "hypothesis"]
     assert len(hypotheses) == 1 and "cannot be confirmed" in hypotheses[0].statement
@@ -42,7 +44,7 @@ def test_faulty_first_draft_is_rejected_then_repaired(db_path, audit, clock, ris
     reasons = " ".join(r for rej in first["rejected"] for r in rej["reasons"])
     assert "fact_value_mismatch" in reasons and "legal_conclusion:fraud" in reasons and "no_evidence_cited" in reasons
     assert not case.withheld and all(c.status == "verified" for c in case.claims)
-    assert not any("37" in c.statement or "fraud" in c.statement for c in case.claims)
+    assert not any("issued 37" in c.statement or "fraud" in c.statement for c in case.claims)
 
 
 def test_narrator_that_never_corrects_itself_is_withheld_not_trusted(db_path, audit, clock, risk):
@@ -126,11 +128,6 @@ def test_html_report_escapes_content(inv, risk, audit):
     pkg["summary"][0]["statement"] = "<script>alert(1)</script>"
     out = render_html(pkg)
     assert "<script>" not in out and "&lt;script&gt;" in out
-
-
-def test_llm_adapter_is_a_seam_not_an_implementation(inv, risk):
-    with pytest.raises(NotImplementedError):
-        LLMNarrator().draft([], None, risk)
 
 
 def test_end_to_end_demo_writes_all_artifacts_and_keeps_the_audit_chain_valid(tmp_path):
