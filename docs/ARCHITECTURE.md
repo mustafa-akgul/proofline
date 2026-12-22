@@ -16,15 +16,20 @@ plan -> collect (via gateway) -> validate -> analyze -> narrate -> verify -> pac
 
 `investigation.py` runs the pipeline as an explicit state machine. Each step appends an audit record. The narrate and verify steps loop for at most three draft rounds; claims still rejected after the last round are withheld.
 
+`graph.py` runs the same methods as LangGraph nodes. The verifier loop is a conditional edge, the review is an `interrupt`, and a SQLite checkpointer stores the state after every node, so a case can wait for its reviewer without a running process. The state holds plain JSON values. On restart the case scope is read from the checkpoint and the audit log records `case_restored`.
+
 ## Components
 
 | Module | Responsibility |
 |---|---|
 | `gateway.py`, `policy.json` | The only way to run a tool. Checks, in order: identity is a known principal, the case exists, the tool exists, the role grants it, the tool is read-only, the purpose is permitted, every entity argument is in the case scope, the result is within the row limit. Also owns scope grants. The data handle is opened with `mode=ro` and `PRAGMA query_only`, so a gateway bug still cannot write |
-| `tools.py` | Four read tools. Three write or enforcement tools exist only so the policy has something to refuse; they raise if ever reached |
-| `evidence.py` | Wraps tool records as evidence items with provenance. Validation re-reads each record through an independent read-only handle, checks numeric sanity (positive amounts, tax within range, valid dates, positive counts), and returns a completeness report. Flags instruction-like text |
-| `analysis.py` | Rule-based findings over validated evidence only: volume against baseline, closed chains (up to 4 hops, date-ordered), tax-amount mismatch, reused invoice numbers, invoices without a matching payment. Also timeline and entity graph |
-| `narrator.py` | `TemplateNarrator` (default), `SimulatedFaultyNarrator` (demo), `LLMNarrator` (interface only), and `safe_context()`, the only view of evidence a model-backed narrator may receive |
+| `tools.py` | Six read tools. Three write or enforcement tools exist only so the policy has something to refuse; they raise if ever reached |
+| `evidence.py` | Wraps tool records as evidence items with provenance. Validation re-reads each record through an independent read-only handle, checks numeric sanity (positive amounts, tax within range, valid dates, positive counts, balanced journal entries), and returns a completeness report. Flags instruction-like text |
+| `analysis.py` | Rule-based findings over validated evidence only: volume against baseline, closed chains (up to 4 hops, date-ordered), tax-amount mismatch, reused invoice numbers, invoices without a matching payment, double payments, credit notes above their invoice, journal entries that differ from the invoice, invoices without a journal entry. Also timeline and entity graph |
+| `narrator.py` | `TemplateNarrator` (default), `SimulatedFaultyNarrator` (demo), `LLMNarrator`, and `safe_context()`, a view of validated evidence without free text. `LLMNarrator` sees less than that: one brief per finding with the topic, the numbers and the citable ids |
+| `llm.py` | Ollama client on the standard library, with token and latency records |
+| `measure.py` | Runs the case with a real model and counts what the verifier rejects |
+| `graph.py` | The pipeline as a LangGraph graph with durable checkpoints. Optional dependency |
 | `verifier.py` | Claim-level verification, see below |
 | `casepkg.py` | JSON, Markdown and HTML case package. Everything in the HTML is escaped |
 | `audit.py` | Append-only hash-chained log |
@@ -50,10 +55,13 @@ A claim is accepted only when all of these hold:
 
 1. It cites at least one evidence item, and every cited item exists and is validated.
 2. Every number in the statement (after removing ids, dates and months) equals the display value of a `Fact`, and every `Fact` is stated in the text.
-3. Each `Fact` is recomputed from the evidence it names (`sum`, `count`, `max`, `min`, `median`, or `count_where` with a named predicate such as `tax_mismatch` or `unsettled`) and must equal the claimed value. A fact may only use evidence the claim cites.
-4. Every invoice, payment or entity id in the text appears in the cited evidence.
-5. Structural checks hold: `closed_chain`, `all_equal`, `not_all_equal`, `same_month`, `within_ratio`, `all_pred`.
+3. Each `Fact` is recomputed from the evidence it names (`sum`, `count`, `max`, `min`, `median`, or `count_where` with a named predicate such as `tax_mismatch`, `unsettled` or `unbooked`) and must equal the claimed value. A fact may only use evidence the claim cites.
+4. Every invoice, payment, credit note, journal entry or entity id in the text appears in the cited evidence, and so does every date or month.
+5. Structural checks hold: `closed_chain`, `all_equal`, `not_all_equal`, `same_month`, `within_ratio`, `sum_exceeds`, `differs`, `all_pred`.
 6. The wording contains no legal conclusion (fraud, guilt, evasion, laundering, criminal, and similar).
+7. A hypothesis says that it cannot be confirmed.
+
+The verifier does not check what a sentence means beyond these rules.
 
 A failed claim records machine-readable reasons such as `fact_value_mismatch:invoices in month:claimed 37 actual 11`.
 
@@ -75,7 +83,7 @@ A failed claim records machine-readable reasons such as `fact_value_mismatch:inv
 
 **Defences, in order of how much weight they carry.**
 
-1. *Structural.* Free text is excluded from `safe_context()`, so a model-backed narrator never sees it. Findings come from structured fields by deterministic code, so text cannot change them.
+1. *Structural.* Free text is excluded from `safe_context()`, and from the brief that `LLMNarrator` sends, so a model never sees it. Findings come from structured fields by deterministic code, so text cannot change them.
 2. *The gateway.* Even a fully subverted controller could only issue read calls inside the case scope, and every call is audited. Enforcement tools are always denied; scope grants need a human role and a validated record naming the entity.
 3. *The verifier.* A claim echoing injected text has no evidence for it, uses numbers that are not facts, or uses legal wording, and is rejected.
 4. *Detection.* Instruction-like text is flagged on the evidence item and listed in the case package's integrity notes. This is advisory. Pattern lists miss rephrasings, and nothing above depends on them.
@@ -92,7 +100,6 @@ Each record stores `prev_hash` and `hash = SHA-256(prev_hash | ts | actor | even
 
 | Prototype | Design option | Notes |
 |---|---|---|
-| State machine | LangGraph | Nodes are the existing steps; the verifier loop becomes a conditional edge |
 | Local tool registry | MCP server | The gateway sits in front of the server and keeps the same decision records |
 | `policy.json` in Python | Open Policy Agent (Rego) | The input is the `ToolCall`, the output a `GatewayDecision` |
 | SQLite | PostgreSQL, or Trino over Apache Iceberg | Read-only roles and row limits move into the database and the engine |

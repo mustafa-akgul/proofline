@@ -56,7 +56,7 @@ def build() -> Svg:
     box(S, 348, 190, 264, 170, "Investigation controller", "investigation.py",
         ["State machine: plan, collect,", "validate, analyze, narrate,", "verify, package, review.", "Draft rounds capped at 3."], audit=True)
     box(S, 348, 560, 264, 214, "Narrator", "narrator.py",
-        ["Default: deterministic template.", "LLM adapter: design seam only.", "Sees safe_context(): validated,", "structured fields, free text", "removed. Output is a claim", "draft, trusted by nobody."])
+        ["Default: deterministic template.", "Optional: a local LLM that gets", "one brief per finding (numbers", "and ids, no free text). Output", "is a claim draft, trusted by", "nobody."])
 
     # --- Z3
     S.rect(688, 190, 264, 376, fill=CARD, stroke=NAVY, sw=1.8, rx=9)
@@ -78,7 +78,7 @@ def build() -> Svg:
 
     # --- Z4
     box(S, 1028, 190, 384, 130, "Governed tools", "tools.py",
-        ["get_entity, list_invoices, list_transactions,", "monthly_invoice_summary: read.", "flag_entity, issue_notice, freeze_account:", "exist so the policy has something to refuse."])
+        ["Six read tools: entity, invoices, payments,", "monthly summary, credit notes, journal.", "flag_entity, issue_notice, freeze_account:", "exist so the policy has something to refuse."])
     box(S, 1028, 345, 384, 150, "Evidence store and validation", "evidence.py",
         ["Evidence items carry provenance.", "Re-verify against the source through an", "independent read-only handle; numeric", "sanity; completeness; text flags."])
     box(S, 1028, 520, 384, 110, "Relationship and timeline analysis", "analysis.py",

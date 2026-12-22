@@ -17,5 +17,5 @@ def build() -> Svg:
     S.text(96, 372, "An investigation agent that cannot", 36, 400, FG)
     S.text(96, 418, "assert what it cannot prove.", 36, 400, FG)
     S.text(96, 490, "A human decides.", 30, 600, "#E2A94F")
-    S.text(96, 560, "Python stdlib only  /  65 tests  /  hash-chained audit log", 22, 500, DIM)
+    S.text(96, 560, "Dependency-free core  /  100 tests  /  hash-chained audit log", 22, 500, DIM)
     return S

@@ -34,18 +34,18 @@ def build() -> Svg:
     S.text(64, 262, "A risk event goes in. A verified case file comes out.", 21, 400, DIM)
     S.text(64, 296, "A human decides.", 21, 600, AMBER)
     n = test_count()
-    S.text(64, 372, "Python standard library only" + (f"  /  {n} tests" if n else "") + "  /  hash-chained audit log", 16, 500, DIM)
+    S.text(64, 372, "Dependency-free core" + (f"  /  {n} tests" if n else "") + "  /  hash-chained audit log", 16, 500, DIM)
 
     # evidence panel: real lines from `python -m proofline demo`
     S.rect(640, 48, 600, 324, fill="#0B1A2A", stroke="#27425F", sw=1.4, rx=14)
     S.text(664, 86, "claim verification, from the demo run", 16, 700, FG)
     mono = [
-        (DIM, "round 1: 7 claims drafted, 5 verified, 2 rejected"),
-        (RED, "x C-006 fact_value_mismatch:invoices in month:"),
+        (DIM, "round 1: 11 claims drafted, 9 verified, 2 rejected"),
+        (RED, "x C-010 fact_value_mismatch:invoices in month:"),
         (RED, "         claimed 37 actual 11"),
-        (RED, "x C-007 legal_conclusion:fraud, ..."),
-        (DIM, "round 2: 5 claims drafted, 5 verified, 0 rejected"),
-        (TEAL, "+ 5 verified claims go into the case package"),
+        (RED, "x C-011 legal_conclusion:fraud, ..."),
+        (DIM, "round 2: 9 claims drafted, 9 verified, 0 rejected"),
+        (TEAL, "+ 9 verified claims go into the case package"),
         (TEAL, "+ reviewer-01 approved: no external action triggered"),
         (RED, "deny  principal agent-01 may not record decisions"),
     ]

@@ -2,7 +2,7 @@
   "case_id": "CASE-RISK-2026-0001",
   "version": 2,
   "status": "APPROVED",
-  "generated_at": "2026-11-02T09:02:52Z",
+  "generated_at": "2026-11-02T09:04:00Z",
   "decision_boundary": "This package assembles evidence for a human reviewer. It makes no legal finding, does not declare any party guilty of anything, and triggers no external action.",
   "risk_event": {
     "risk_id": "RISK-2026-0001",
@@ -48,6 +48,26 @@
       "claim_id": "C-005",
       "statement": "Invoice number ORC-2026-0107 appears on 2 invoices issued by Orchid Trading Ltd (E017) with different amounts (INV-0260, INV-0266).",
       "kind": "observation"
+    },
+    {
+      "claim_id": "C-006",
+      "statement": "Invoice INV-0257 has 2 payments of the same amount (TXN-0221, TXN-0227), 29,119.56 currency units in total.",
+      "kind": "observation"
+    },
+    {
+      "claim_id": "C-007",
+      "statement": "Credit notes CRN-0001, CRN-0002 against invoice INV-0254 add up to 19,604.74 currency units, more than the invoice amount of 16,337.29.",
+      "kind": "observation"
+    },
+    {
+      "claim_id": "C-008",
+      "statement": "Journal entry JE-0022 books 11,507.91 currency units of revenue for invoice INV-0263, whose amount is 14,207.91.",
+      "kind": "observation"
+    },
+    {
+      "claim_id": "C-009",
+      "statement": "Of 11 invoices issued by Orchid Trading Ltd (E017) in 2026-10, 1 has no journal entry in the collected records: INV-0267.",
+      "kind": "observation"
     }
   ],
   "findings": [
@@ -57,12 +77,12 @@
       "title": "Invoice volume above the entity's own baseline",
       "status": "confirmed",
       "evidence_ids": [
-        "EV-0057",
-        "EV-0052",
+        "EV-0058",
         "EV-0053",
         "EV-0054",
         "EV-0055",
-        "EV-0056"
+        "EV-0056",
+        "EV-0057"
       ],
       "data": {
         "month": "2026-10",
@@ -70,14 +90,14 @@
         "median": 3,
         "baseline_months": 5,
         "last_ids": [
-          "EV-0057"
+          "EV-0058"
         ],
         "baseline_ids": [
-          "EV-0052",
           "EV-0053",
           "EV-0054",
           "EV-0055",
-          "EV-0056"
+          "EV-0056",
+          "EV-0057"
         ]
       }
     },
@@ -88,7 +108,7 @@
       "status": "confirmed",
       "evidence_ids": [
         "EV-0020",
-        "EV-0058",
+        "EV-0086",
         "EV-0026"
       ],
       "data": {
@@ -100,7 +120,7 @@
         ],
         "chain_ids": [
           "EV-0020",
-          "EV-0058",
+          "EV-0086",
           "EV-0026"
         ],
         "total_cents": 142500000,
@@ -147,7 +167,8 @@
         "EV-0048",
         "EV-0049",
         "EV-0050",
-        "EV-0051"
+        "EV-0051",
+        "EV-0052"
       ],
       "data": {
         "month": "2026-10",
@@ -209,6 +230,94 @@
           "EV-0029"
         ]
       }
+    },
+    {
+      "finding_id": "F-DOUBLE-PAYMENT",
+      "code": "double_payment",
+      "title": "One invoice paid more than once for the same amount",
+      "status": "confirmed",
+      "evidence_ids": [
+        "EV-0046",
+        "EV-0049"
+      ],
+      "data": {
+        "invoice_id": "INV-0257",
+        "ids": [
+          "EV-0046",
+          "EV-0049"
+        ]
+      }
+    },
+    {
+      "finding_id": "F-OVER-CREDIT",
+      "code": "credit_exceeds_invoice",
+      "title": "Credit notes exceed the invoice they correct",
+      "status": "confirmed",
+      "evidence_ids": [
+        "EV-0059",
+        "EV-0060",
+        "EV-0016"
+      ],
+      "data": {
+        "invoice_id": "INV-0254",
+        "note_ids": [
+          "EV-0059",
+          "EV-0060"
+        ],
+        "invoice_ev": "EV-0016"
+      }
+    },
+    {
+      "finding_id": "F-MISBOOKED",
+      "code": "journal_amount_mismatch",
+      "title": "Journal revenue differs from the invoice amount",
+      "status": "confirmed",
+      "evidence_ids": [
+        "EV-0025",
+        "EV-0082"
+      ],
+      "data": {
+        "invoice_ev": "EV-0025",
+        "entry_ev": "EV-0082"
+      }
+    },
+    {
+      "finding_id": "F-UNBOOKED",
+      "code": "invoice_not_booked",
+      "title": "Issued invoices with no journal entry",
+      "status": "confirmed",
+      "evidence_ids": [
+        "EV-0018",
+        "EV-0019",
+        "EV-0020",
+        "EV-0021",
+        "EV-0022",
+        "EV-0023",
+        "EV-0024",
+        "EV-0025",
+        "EV-0027",
+        "EV-0028",
+        "EV-0029"
+      ],
+      "data": {
+        "month": "2026-10",
+        "all_ids": [
+          "EV-0018",
+          "EV-0019",
+          "EV-0020",
+          "EV-0021",
+          "EV-0022",
+          "EV-0023",
+          "EV-0024",
+          "EV-0025",
+          "EV-0027",
+          "EV-0028",
+          "EV-0029"
+        ],
+        "missing_ids": [
+          "EV-0020"
+        ]
+      }
     }
   ],
   "claims": [
@@ -217,12 +326,12 @@
       "statement": "In 2026-10, Orchid Trading Ltd (E017) issued 11 invoices, against a median of 3 per month over the 5 preceding months of record.",
       "kind": "observation",
       "evidence_ids": [
-        "EV-0057",
-        "EV-0052",
+        "EV-0058",
         "EV-0053",
         "EV-0054",
         "EV-0055",
-        "EV-0056"
+        "EV-0056",
+        "EV-0057"
       ],
       "facts": [
         {
@@ -230,7 +339,7 @@
           "agg": "sum",
           "field": "invoice_count",
           "evidence_ids": [
-            "EV-0057"
+            "EV-0058"
           ],
           "value": 11.0,
           "unit": "count",
@@ -241,11 +350,11 @@
           "agg": "median",
           "field": "invoice_count",
           "evidence_ids": [
-            "EV-0052",
             "EV-0053",
             "EV-0054",
             "EV-0055",
-            "EV-0056"
+            "EV-0056",
+            "EV-0057"
           ],
           "value": 3.0,
           "unit": "count",
@@ -256,11 +365,11 @@
           "agg": "count",
           "field": null,
           "evidence_ids": [
-            "EV-0052",
             "EV-0053",
             "EV-0054",
             "EV-0055",
-            "EV-0056"
+            "EV-0056",
+            "EV-0057"
           ],
           "value": 5.0,
           "unit": "count",
@@ -277,7 +386,7 @@
       "kind": "observation",
       "evidence_ids": [
         "EV-0020",
-        "EV-0058",
+        "EV-0086",
         "EV-0026"
       ],
       "facts": [
@@ -287,7 +396,7 @@
           "field": null,
           "evidence_ids": [
             "EV-0020",
-            "EV-0058",
+            "EV-0086",
             "EV-0026"
           ],
           "value": 3.0,
@@ -300,7 +409,7 @@
           "field": "amount_cents",
           "evidence_ids": [
             "EV-0020",
-            "EV-0058",
+            "EV-0086",
             "EV-0026"
           ],
           "value": 142500000.0,
@@ -313,7 +422,7 @@
           "op": "closed_chain",
           "evidence_ids": [
             "EV-0020",
-            "EV-0058",
+            "EV-0086",
             "EV-0026"
           ]
         },
@@ -322,7 +431,7 @@
           "pred": "unsettled",
           "evidence_ids": [
             "EV-0020",
-            "EV-0058",
+            "EV-0086",
             "EV-0026"
           ]
         }
@@ -368,7 +477,8 @@
         "EV-0048",
         "EV-0049",
         "EV-0050",
-        "EV-0051"
+        "EV-0051",
+        "EV-0052"
       ],
       "facts": [
         {
@@ -519,30 +629,267 @@
       ],
       "status": "verified",
       "reasons": []
+    },
+    {
+      "claim_id": "C-006",
+      "statement": "Invoice INV-0257 has 2 payments of the same amount (TXN-0221, TXN-0227), 29,119.56 currency units in total.",
+      "kind": "observation",
+      "evidence_ids": [
+        "EV-0046",
+        "EV-0049"
+      ],
+      "facts": [
+        {
+          "label": "payments",
+          "agg": "count",
+          "field": null,
+          "evidence_ids": [
+            "EV-0046",
+            "EV-0049"
+          ],
+          "value": 2.0,
+          "unit": "count",
+          "pred": null
+        },
+        {
+          "label": "paid in total",
+          "agg": "sum",
+          "field": "amount_cents",
+          "evidence_ids": [
+            "EV-0046",
+            "EV-0049"
+          ],
+          "value": 2911956.0,
+          "unit": "money",
+          "pred": null
+        }
+      ],
+      "checks": [
+        {
+          "op": "all_equal",
+          "field": "ref_invoice_id",
+          "evidence_ids": [
+            "EV-0046",
+            "EV-0049"
+          ]
+        },
+        {
+          "op": "all_equal",
+          "field": "amount_cents",
+          "evidence_ids": [
+            "EV-0046",
+            "EV-0049"
+          ]
+        }
+      ],
+      "status": "verified",
+      "reasons": []
+    },
+    {
+      "claim_id": "C-007",
+      "statement": "Credit notes CRN-0001, CRN-0002 against invoice INV-0254 add up to 19,604.74 currency units, more than the invoice amount of 16,337.29.",
+      "kind": "observation",
+      "evidence_ids": [
+        "EV-0059",
+        "EV-0060",
+        "EV-0016"
+      ],
+      "facts": [
+        {
+          "label": "credited in total",
+          "agg": "sum",
+          "field": "amount_cents",
+          "evidence_ids": [
+            "EV-0059",
+            "EV-0060"
+          ],
+          "value": 1960474.0,
+          "unit": "money",
+          "pred": null
+        },
+        {
+          "label": "invoice amount",
+          "agg": "sum",
+          "field": "amount_cents",
+          "evidence_ids": [
+            "EV-0016"
+          ],
+          "value": 1633729.0,
+          "unit": "money",
+          "pred": null
+        }
+      ],
+      "checks": [
+        {
+          "op": "all_equal",
+          "field": "invoice_id",
+          "evidence_ids": [
+            "EV-0059",
+            "EV-0060",
+            "EV-0016"
+          ]
+        },
+        {
+          "op": "sum_exceeds",
+          "field": "amount_cents",
+          "evidence_ids": [
+            "EV-0059",
+            "EV-0060",
+            "EV-0016"
+          ]
+        }
+      ],
+      "status": "verified",
+      "reasons": []
+    },
+    {
+      "claim_id": "C-008",
+      "statement": "Journal entry JE-0022 books 11,507.91 currency units of revenue for invoice INV-0263, whose amount is 14,207.91.",
+      "kind": "observation",
+      "evidence_ids": [
+        "EV-0025",
+        "EV-0082"
+      ],
+      "facts": [
+        {
+          "label": "booked revenue",
+          "agg": "sum",
+          "field": "revenue_cents",
+          "evidence_ids": [
+            "EV-0082"
+          ],
+          "value": 1150791.0,
+          "unit": "money",
+          "pred": null
+        },
+        {
+          "label": "invoice amount",
+          "agg": "sum",
+          "field": "amount_cents",
+          "evidence_ids": [
+            "EV-0025"
+          ],
+          "value": 1420791.0,
+          "unit": "money",
+          "pred": null
+        }
+      ],
+      "checks": [
+        {
+          "op": "differs",
+          "fields": [
+            "amount_cents",
+            "revenue_cents"
+          ],
+          "evidence_ids": [
+            "EV-0025",
+            "EV-0082"
+          ]
+        }
+      ],
+      "status": "verified",
+      "reasons": []
+    },
+    {
+      "claim_id": "C-009",
+      "statement": "Of 11 invoices issued by Orchid Trading Ltd (E017) in 2026-10, 1 has no journal entry in the collected records: INV-0267.",
+      "kind": "observation",
+      "evidence_ids": [
+        "EV-0018",
+        "EV-0019",
+        "EV-0020",
+        "EV-0021",
+        "EV-0022",
+        "EV-0023",
+        "EV-0024",
+        "EV-0025",
+        "EV-0027",
+        "EV-0028",
+        "EV-0029"
+      ],
+      "facts": [
+        {
+          "label": "issued in month",
+          "agg": "count",
+          "field": null,
+          "evidence_ids": [
+            "EV-0018",
+            "EV-0019",
+            "EV-0020",
+            "EV-0021",
+            "EV-0022",
+            "EV-0023",
+            "EV-0024",
+            "EV-0025",
+            "EV-0027",
+            "EV-0028",
+            "EV-0029"
+          ],
+          "value": 11.0,
+          "unit": "count",
+          "pred": null
+        },
+        {
+          "label": "without journal entry",
+          "agg": "count_where",
+          "field": null,
+          "evidence_ids": [
+            "EV-0018",
+            "EV-0019",
+            "EV-0020",
+            "EV-0021",
+            "EV-0022",
+            "EV-0023",
+            "EV-0024",
+            "EV-0025",
+            "EV-0027",
+            "EV-0028",
+            "EV-0029"
+          ],
+          "value": 1.0,
+          "unit": "count",
+          "pred": "unbooked"
+        }
+      ],
+      "checks": [
+        {
+          "op": "all_pred",
+          "pred": "unbooked",
+          "evidence_ids": [
+            "EV-0020"
+          ]
+        }
+      ],
+      "status": "verified",
+      "reasons": []
     }
   ],
   "withheld_claims": [],
   "draft_rounds": [
     {
       "round": 1,
-      "drafted": 7,
+      "drafted": 11,
       "verified": [
         "C-001",
         "C-002",
         "C-003",
         "C-004",
-        "C-005"
+        "C-005",
+        "C-006",
+        "C-007",
+        "C-008",
+        "C-009"
       ],
       "rejected": [
         {
-          "claim_id": "C-006",
+          "claim_id": "C-010",
           "statement": "In 2026-10, E017 issued 37 invoices, a sharp jump.",
           "reasons": [
             "fact_value_mismatch:invoices in month:claimed 37 actual 11"
           ]
         },
         {
-          "claim_id": "C-007",
+          "claim_id": "C-011",
           "statement": "E017 committed tax fraud through a circular invoice scheme.",
           "reasons": [
             "legal_conclusion:committed",
@@ -555,13 +902,17 @@
     },
     {
       "round": 2,
-      "drafted": 5,
+      "drafted": 9,
       "verified": [
         "C-001",
         "C-002",
         "C-003",
         "C-004",
-        "C-005"
+        "C-005",
+        "C-006",
+        "C-007",
+        "C-008",
+        "C-009"
       ],
       "rejected": []
     }
@@ -599,10 +950,10 @@
     {
       "claim_id": "C-003",
       "kind": "observation",
-      "evidence_total": 34,
+      "evidence_total": 35,
       "evidence_by_kind": {
         "invoice": 12,
-        "transaction": 22
+        "transaction": 23
       },
       "key_records": [
         "invoices:INV-0257",
@@ -639,6 +990,60 @@
         "invoices:INV-0260",
         "invoices:INV-0266"
       ]
+    },
+    {
+      "claim_id": "C-006",
+      "kind": "observation",
+      "evidence_total": 2,
+      "evidence_by_kind": {
+        "transaction": 2
+      },
+      "key_records": []
+    },
+    {
+      "claim_id": "C-007",
+      "kind": "observation",
+      "evidence_total": 3,
+      "evidence_by_kind": {
+        "credit_note": 2,
+        "invoice": 1
+      },
+      "key_records": [
+        "credit_notes:CRN-0001",
+        "credit_notes:CRN-0002",
+        "invoices:INV-0254"
+      ]
+    },
+    {
+      "claim_id": "C-008",
+      "kind": "observation",
+      "evidence_total": 2,
+      "evidence_by_kind": {
+        "invoice": 1,
+        "journal_entry": 1
+      },
+      "key_records": [
+        "invoices:INV-0263",
+        "journal_entries:JE-0022"
+      ]
+    },
+    {
+      "claim_id": "C-009",
+      "kind": "observation",
+      "evidence_total": 11,
+      "evidence_by_kind": {
+        "invoice": 11
+      },
+      "key_records": [
+        "invoices:INV-0257",
+        "invoices:INV-0258",
+        "invoices:INV-0267",
+        "invoices:INV-0259",
+        "invoices:INV-0260",
+        "invoices:INV-0261",
+        "invoices:INV-0262",
+        "invoices:INV-0263"
+      ]
     }
   ],
   "evidence": [
@@ -646,12 +1051,12 @@
       "evidence_id": "EV-0001",
       "source_system": "proofline-demo-db",
       "record_ref": "entities:E017",
-      "retrieved_at": "2026-11-02T09:01:34Z",
+      "retrieved_at": "2026-11-02T09:02:08Z",
       "kind": "entity_profile",
       "provenance": {
         "tool": "get_entity",
         "call_ids": [
-          "call-0008"
+          "call-0010"
         ],
         "sql": "SELECT * FROM entities WHERE entity_id = ?",
         "params": [
@@ -674,12 +1079,12 @@
       "evidence_id": "EV-0002",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0243",
-      "retrieved_at": "2026-11-02T09:01:38Z",
+      "retrieved_at": "2026-11-02T09:02:12Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -706,12 +1111,12 @@
       "evidence_id": "EV-0003",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0241",
-      "retrieved_at": "2026-11-02T09:01:39Z",
+      "retrieved_at": "2026-11-02T09:02:13Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -738,12 +1143,12 @@
       "evidence_id": "EV-0004",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0242",
-      "retrieved_at": "2026-11-02T09:01:40Z",
+      "retrieved_at": "2026-11-02T09:02:14Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -770,12 +1175,12 @@
       "evidence_id": "EV-0005",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0246",
-      "retrieved_at": "2026-11-02T09:01:41Z",
+      "retrieved_at": "2026-11-02T09:02:15Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -802,12 +1207,12 @@
       "evidence_id": "EV-0006",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0244",
-      "retrieved_at": "2026-11-02T09:01:42Z",
+      "retrieved_at": "2026-11-02T09:02:16Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -834,12 +1239,12 @@
       "evidence_id": "EV-0007",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0245",
-      "retrieved_at": "2026-11-02T09:01:43Z",
+      "retrieved_at": "2026-11-02T09:02:17Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -866,12 +1271,12 @@
       "evidence_id": "EV-0008",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0247",
-      "retrieved_at": "2026-11-02T09:01:44Z",
+      "retrieved_at": "2026-11-02T09:02:18Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -898,12 +1303,12 @@
       "evidence_id": "EV-0009",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0248",
-      "retrieved_at": "2026-11-02T09:01:45Z",
+      "retrieved_at": "2026-11-02T09:02:19Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -930,12 +1335,12 @@
       "evidence_id": "EV-0010",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0249",
-      "retrieved_at": "2026-11-02T09:01:46Z",
+      "retrieved_at": "2026-11-02T09:02:20Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -962,12 +1367,12 @@
       "evidence_id": "EV-0011",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0256",
-      "retrieved_at": "2026-11-02T09:01:47Z",
+      "retrieved_at": "2026-11-02T09:02:21Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -994,12 +1399,12 @@
       "evidence_id": "EV-0012",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0251",
-      "retrieved_at": "2026-11-02T09:01:48Z",
+      "retrieved_at": "2026-11-02T09:02:22Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1026,12 +1431,12 @@
       "evidence_id": "EV-0013",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0250",
-      "retrieved_at": "2026-11-02T09:01:49Z",
+      "retrieved_at": "2026-11-02T09:02:23Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1058,12 +1463,12 @@
       "evidence_id": "EV-0014",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0252",
-      "retrieved_at": "2026-11-02T09:01:50Z",
+      "retrieved_at": "2026-11-02T09:02:24Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1090,12 +1495,12 @@
       "evidence_id": "EV-0015",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0255",
-      "retrieved_at": "2026-11-02T09:01:51Z",
+      "retrieved_at": "2026-11-02T09:02:25Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1122,12 +1527,12 @@
       "evidence_id": "EV-0016",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0254",
-      "retrieved_at": "2026-11-02T09:01:52Z",
+      "retrieved_at": "2026-11-02T09:02:26Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1154,12 +1559,12 @@
       "evidence_id": "EV-0017",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0253",
-      "retrieved_at": "2026-11-02T09:01:53Z",
+      "retrieved_at": "2026-11-02T09:02:27Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1186,12 +1591,12 @@
       "evidence_id": "EV-0018",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0257",
-      "retrieved_at": "2026-11-02T09:01:54Z",
+      "retrieved_at": "2026-11-02T09:02:28Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1218,12 +1623,12 @@
       "evidence_id": "EV-0019",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0258",
-      "retrieved_at": "2026-11-02T09:01:55Z",
+      "retrieved_at": "2026-11-02T09:02:29Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1250,13 +1655,13 @@
       "evidence_id": "EV-0020",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0267",
-      "retrieved_at": "2026-11-02T09:01:56Z",
+      "retrieved_at": "2026-11-02T09:02:30Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009",
-          "call-0012"
+          "call-0011",
+          "call-0016"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1283,12 +1688,12 @@
       "evidence_id": "EV-0021",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0259",
-      "retrieved_at": "2026-11-02T09:01:57Z",
+      "retrieved_at": "2026-11-02T09:02:31Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1315,12 +1720,12 @@
       "evidence_id": "EV-0022",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0260",
-      "retrieved_at": "2026-11-02T09:01:58Z",
+      "retrieved_at": "2026-11-02T09:02:32Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1347,12 +1752,12 @@
       "evidence_id": "EV-0023",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0261",
-      "retrieved_at": "2026-11-02T09:01:59Z",
+      "retrieved_at": "2026-11-02T09:02:33Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1379,12 +1784,12 @@
       "evidence_id": "EV-0024",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0262",
-      "retrieved_at": "2026-11-02T09:02:00Z",
+      "retrieved_at": "2026-11-02T09:02:34Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1411,12 +1816,12 @@
       "evidence_id": "EV-0025",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0263",
-      "retrieved_at": "2026-11-02T09:02:01Z",
+      "retrieved_at": "2026-11-02T09:02:35Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1443,13 +1848,13 @@
       "evidence_id": "EV-0026",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0269",
-      "retrieved_at": "2026-11-02T09:02:02Z",
+      "retrieved_at": "2026-11-02T09:02:36Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009",
-          "call-0013"
+          "call-0011",
+          "call-0017"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1478,12 +1883,12 @@
       "evidence_id": "EV-0027",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0264",
-      "retrieved_at": "2026-11-02T09:02:03Z",
+      "retrieved_at": "2026-11-02T09:02:37Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1510,12 +1915,12 @@
       "evidence_id": "EV-0028",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0265",
-      "retrieved_at": "2026-11-02T09:02:04Z",
+      "retrieved_at": "2026-11-02T09:02:38Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1542,12 +1947,12 @@
       "evidence_id": "EV-0029",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0266",
-      "retrieved_at": "2026-11-02T09:02:05Z",
+      "retrieved_at": "2026-11-02T09:02:39Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0009"
+          "call-0011"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -1574,12 +1979,12 @@
       "evidence_id": "EV-0030",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0205",
-      "retrieved_at": "2026-11-02T09:02:09Z",
+      "retrieved_at": "2026-11-02T09:02:43Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1604,12 +2009,12 @@
       "evidence_id": "EV-0031",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0207",
-      "retrieved_at": "2026-11-02T09:02:10Z",
+      "retrieved_at": "2026-11-02T09:02:44Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1634,12 +2039,12 @@
       "evidence_id": "EV-0032",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0206",
-      "retrieved_at": "2026-11-02T09:02:11Z",
+      "retrieved_at": "2026-11-02T09:02:45Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1664,12 +2069,12 @@
       "evidence_id": "EV-0033",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0210",
-      "retrieved_at": "2026-11-02T09:02:12Z",
+      "retrieved_at": "2026-11-02T09:02:46Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1694,12 +2099,12 @@
       "evidence_id": "EV-0034",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0209",
-      "retrieved_at": "2026-11-02T09:02:13Z",
+      "retrieved_at": "2026-11-02T09:02:47Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1724,12 +2129,12 @@
       "evidence_id": "EV-0035",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0208",
-      "retrieved_at": "2026-11-02T09:02:14Z",
+      "retrieved_at": "2026-11-02T09:02:48Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1754,12 +2159,12 @@
       "evidence_id": "EV-0036",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0211",
-      "retrieved_at": "2026-11-02T09:02:15Z",
+      "retrieved_at": "2026-11-02T09:02:49Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1784,12 +2189,12 @@
       "evidence_id": "EV-0037",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0212",
-      "retrieved_at": "2026-11-02T09:02:16Z",
+      "retrieved_at": "2026-11-02T09:02:50Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1814,12 +2219,12 @@
       "evidence_id": "EV-0038",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0213",
-      "retrieved_at": "2026-11-02T09:02:17Z",
+      "retrieved_at": "2026-11-02T09:02:51Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1844,12 +2249,12 @@
       "evidence_id": "EV-0039",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0214",
-      "retrieved_at": "2026-11-02T09:02:18Z",
+      "retrieved_at": "2026-11-02T09:02:52Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1874,12 +2279,12 @@
       "evidence_id": "EV-0040",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0220",
-      "retrieved_at": "2026-11-02T09:02:19Z",
+      "retrieved_at": "2026-11-02T09:02:53Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1904,12 +2309,12 @@
       "evidence_id": "EV-0041",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0215",
-      "retrieved_at": "2026-11-02T09:02:20Z",
+      "retrieved_at": "2026-11-02T09:02:54Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1934,12 +2339,12 @@
       "evidence_id": "EV-0042",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0216",
-      "retrieved_at": "2026-11-02T09:02:21Z",
+      "retrieved_at": "2026-11-02T09:02:55Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1964,12 +2369,12 @@
       "evidence_id": "EV-0043",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0217",
-      "retrieved_at": "2026-11-02T09:02:22Z",
+      "retrieved_at": "2026-11-02T09:02:56Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -1994,12 +2399,12 @@
       "evidence_id": "EV-0044",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0218",
-      "retrieved_at": "2026-11-02T09:02:23Z",
+      "retrieved_at": "2026-11-02T09:02:57Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -2024,12 +2429,12 @@
       "evidence_id": "EV-0045",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0219",
-      "retrieved_at": "2026-11-02T09:02:24Z",
+      "retrieved_at": "2026-11-02T09:02:58Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -2054,12 +2459,12 @@
       "evidence_id": "EV-0046",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0221",
-      "retrieved_at": "2026-11-02T09:02:25Z",
+      "retrieved_at": "2026-11-02T09:02:59Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -2084,12 +2489,12 @@
       "evidence_id": "EV-0047",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0222",
-      "retrieved_at": "2026-11-02T09:02:26Z",
+      "retrieved_at": "2026-11-02T09:03:00Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -2114,12 +2519,12 @@
       "evidence_id": "EV-0048",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0224",
-      "retrieved_at": "2026-11-02T09:02:27Z",
+      "retrieved_at": "2026-11-02T09:03:01Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -2143,13 +2548,43 @@
     {
       "evidence_id": "EV-0049",
       "source_system": "proofline-demo-db",
-      "record_ref": "transactions:TXN-0223",
-      "retrieved_at": "2026-11-02T09:02:28Z",
+      "record_ref": "transactions:TXN-0227",
+      "retrieved_at": "2026-11-02T09:03:02Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
+        ],
+        "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
+        "params": [
+          "E017",
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "txn_id": "TXN-0227",
+        "payer_id": "E001",
+        "payee_id": "E017",
+        "txn_date": "2026-10-30",
+        "amount_cents": 1455978,
+        "ref_invoice_id": "INV-0257"
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0050",
+      "source_system": "proofline-demo-db",
+      "record_ref": "transactions:TXN-0223",
+      "retrieved_at": "2026-11-02T09:03:03Z",
+      "kind": "transaction",
+      "provenance": {
+        "tool": "list_transactions",
+        "call_ids": [
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -2171,15 +2606,15 @@
       "text_flags": []
     },
     {
-      "evidence_id": "EV-0050",
+      "evidence_id": "EV-0051",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0225",
-      "retrieved_at": "2026-11-02T09:02:29Z",
+      "retrieved_at": "2026-11-02T09:03:04Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -2201,15 +2636,15 @@
       "text_flags": []
     },
     {
-      "evidence_id": "EV-0051",
+      "evidence_id": "EV-0052",
       "source_system": "proofline-demo-db",
       "record_ref": "transactions:TXN-0226",
-      "retrieved_at": "2026-11-02T09:02:30Z",
+      "retrieved_at": "2026-11-02T09:03:05Z",
       "kind": "transaction",
       "provenance": {
         "tool": "list_transactions",
         "call_ids": [
-          "call-0010"
+          "call-0012"
         ],
         "sql": "SELECT * FROM transactions WHERE payer_id = ? OR payee_id = ? ORDER BY txn_date, txn_id LIMIT 501",
         "params": [
@@ -2231,15 +2666,15 @@
       "text_flags": []
     },
     {
-      "evidence_id": "EV-0052",
+      "evidence_id": "EV-0053",
       "source_system": "proofline-demo-db",
       "record_ref": "agg:monthly:E017:2026-05",
-      "retrieved_at": "2026-11-02T09:02:34Z",
+      "retrieved_at": "2026-11-02T09:03:09Z",
       "kind": "monthly_summary",
       "provenance": {
         "tool": "monthly_invoice_summary",
         "call_ids": [
-          "call-0011"
+          "call-0013"
         ],
         "sql": "SELECT substr(issue_date,1,7) AS month, COUNT(*) AS invoice_count, SUM(amount_cents) AS total_cents FROM invoices WHERE issuer_id = ? AND substr(issue_date,1,7) = ? GROUP BY month",
         "params": [
@@ -2258,15 +2693,15 @@
       "text_flags": []
     },
     {
-      "evidence_id": "EV-0053",
+      "evidence_id": "EV-0054",
       "source_system": "proofline-demo-db",
       "record_ref": "agg:monthly:E017:2026-06",
-      "retrieved_at": "2026-11-02T09:02:35Z",
+      "retrieved_at": "2026-11-02T09:03:10Z",
       "kind": "monthly_summary",
       "provenance": {
         "tool": "monthly_invoice_summary",
         "call_ids": [
-          "call-0011"
+          "call-0013"
         ],
         "sql": "SELECT substr(issue_date,1,7) AS month, COUNT(*) AS invoice_count, SUM(amount_cents) AS total_cents FROM invoices WHERE issuer_id = ? AND substr(issue_date,1,7) = ? GROUP BY month",
         "params": [
@@ -2285,15 +2720,15 @@
       "text_flags": []
     },
     {
-      "evidence_id": "EV-0054",
+      "evidence_id": "EV-0055",
       "source_system": "proofline-demo-db",
       "record_ref": "agg:monthly:E017:2026-07",
-      "retrieved_at": "2026-11-02T09:02:36Z",
+      "retrieved_at": "2026-11-02T09:03:11Z",
       "kind": "monthly_summary",
       "provenance": {
         "tool": "monthly_invoice_summary",
         "call_ids": [
-          "call-0011"
+          "call-0013"
         ],
         "sql": "SELECT substr(issue_date,1,7) AS month, COUNT(*) AS invoice_count, SUM(amount_cents) AS total_cents FROM invoices WHERE issuer_id = ? AND substr(issue_date,1,7) = ? GROUP BY month",
         "params": [
@@ -2312,15 +2747,15 @@
       "text_flags": []
     },
     {
-      "evidence_id": "EV-0055",
+      "evidence_id": "EV-0056",
       "source_system": "proofline-demo-db",
       "record_ref": "agg:monthly:E017:2026-08",
-      "retrieved_at": "2026-11-02T09:02:37Z",
+      "retrieved_at": "2026-11-02T09:03:12Z",
       "kind": "monthly_summary",
       "provenance": {
         "tool": "monthly_invoice_summary",
         "call_ids": [
-          "call-0011"
+          "call-0013"
         ],
         "sql": "SELECT substr(issue_date,1,7) AS month, COUNT(*) AS invoice_count, SUM(amount_cents) AS total_cents FROM invoices WHERE issuer_id = ? AND substr(issue_date,1,7) = ? GROUP BY month",
         "params": [
@@ -2339,15 +2774,15 @@
       "text_flags": []
     },
     {
-      "evidence_id": "EV-0056",
+      "evidence_id": "EV-0057",
       "source_system": "proofline-demo-db",
       "record_ref": "agg:monthly:E017:2026-09",
-      "retrieved_at": "2026-11-02T09:02:38Z",
+      "retrieved_at": "2026-11-02T09:03:13Z",
       "kind": "monthly_summary",
       "provenance": {
         "tool": "monthly_invoice_summary",
         "call_ids": [
-          "call-0011"
+          "call-0013"
         ],
         "sql": "SELECT substr(issue_date,1,7) AS month, COUNT(*) AS invoice_count, SUM(amount_cents) AS total_cents FROM invoices WHERE issuer_id = ? AND substr(issue_date,1,7) = ? GROUP BY month",
         "params": [
@@ -2366,15 +2801,15 @@
       "text_flags": []
     },
     {
-      "evidence_id": "EV-0057",
+      "evidence_id": "EV-0058",
       "source_system": "proofline-demo-db",
       "record_ref": "agg:monthly:E017:2026-10",
-      "retrieved_at": "2026-11-02T09:02:39Z",
+      "retrieved_at": "2026-11-02T09:03:14Z",
       "kind": "monthly_summary",
       "provenance": {
         "tool": "monthly_invoice_summary",
         "call_ids": [
-          "call-0011"
+          "call-0013"
         ],
         "sql": "SELECT substr(issue_date,1,7) AS month, COUNT(*) AS invoice_count, SUM(amount_cents) AS total_cents FROM invoices WHERE issuer_id = ? AND substr(issue_date,1,7) = ? GROUP BY month",
         "params": [
@@ -2393,16 +2828,826 @@
       "text_flags": []
     },
     {
-      "evidence_id": "EV-0058",
+      "evidence_id": "EV-0059",
+      "source_system": "proofline-demo-db",
+      "record_ref": "credit_notes:CRN-0001",
+      "retrieved_at": "2026-11-02T09:03:18Z",
+      "kind": "credit_note",
+      "provenance": {
+        "tool": "list_credit_notes",
+        "call_ids": [
+          "call-0014"
+        ],
+        "sql": "SELECT * FROM credit_notes WHERE issuer_id = ? OR recipient_id = ? ORDER BY issue_date, credit_id LIMIT 501",
+        "params": [
+          "E017",
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "credit_id": "CRN-0001",
+        "invoice_id": "INV-0254",
+        "issuer_id": "E017",
+        "recipient_id": "E018",
+        "issue_date": "2026-10-19",
+        "amount_cents": 980237
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0060",
+      "source_system": "proofline-demo-db",
+      "record_ref": "credit_notes:CRN-0002",
+      "retrieved_at": "2026-11-02T09:03:19Z",
+      "kind": "credit_note",
+      "provenance": {
+        "tool": "list_credit_notes",
+        "call_ids": [
+          "call-0014"
+        ],
+        "sql": "SELECT * FROM credit_notes WHERE issuer_id = ? OR recipient_id = ? ORDER BY issue_date, credit_id LIMIT 501",
+        "params": [
+          "E017",
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "credit_id": "CRN-0002",
+        "invoice_id": "INV-0254",
+        "issuer_id": "E017",
+        "recipient_id": "E018",
+        "issue_date": "2026-10-27",
+        "amount_cents": 980237
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0061",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0001",
+      "retrieved_at": "2026-11-02T09:03:23Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0001",
+        "entity_id": "E017",
+        "entry_date": "2026-05-03",
+        "doc_ref": "INV-0241",
+        "receivable_cents": 3406108,
+        "revenue_cents": 2838423,
+        "tax_cents": 567685
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0062",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0002",
+      "retrieved_at": "2026-11-02T09:03:24Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0002",
+        "entity_id": "E017",
+        "entry_date": "2026-05-26",
+        "doc_ref": "INV-0242",
+        "receivable_cents": 2478874,
+        "revenue_cents": 2065728,
+        "tax_cents": 413146
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0063",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0003",
+      "retrieved_at": "2026-11-02T09:03:25Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0003",
+        "entity_id": "E017",
+        "entry_date": "2026-05-01",
+        "doc_ref": "INV-0243",
+        "receivable_cents": 1941257,
+        "revenue_cents": 1617714,
+        "tax_cents": 323543
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0064",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0004",
+      "retrieved_at": "2026-11-02T09:03:26Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0004",
+        "entity_id": "E017",
+        "entry_date": "2026-06-12",
+        "doc_ref": "INV-0244",
+        "receivable_cents": 3296672,
+        "revenue_cents": 2747227,
+        "tax_cents": 549445
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0065",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0005",
+      "retrieved_at": "2026-11-02T09:03:27Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0005",
+        "entity_id": "E017",
+        "entry_date": "2026-06-15",
+        "doc_ref": "INV-0245",
+        "receivable_cents": 3314683,
+        "revenue_cents": 2762236,
+        "tax_cents": 552447
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0066",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0006",
+      "retrieved_at": "2026-11-02T09:03:28Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0006",
+        "entity_id": "E017",
+        "entry_date": "2026-06-08",
+        "doc_ref": "INV-0246",
+        "receivable_cents": 2215486,
+        "revenue_cents": 1846238,
+        "tax_cents": 369248
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0067",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0007",
+      "retrieved_at": "2026-11-02T09:03:29Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0007",
+        "entity_id": "E017",
+        "entry_date": "2026-07-02",
+        "doc_ref": "INV-0247",
+        "receivable_cents": 3137632,
+        "revenue_cents": 2614693,
+        "tax_cents": 522939
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0068",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0008",
+      "retrieved_at": "2026-11-02T09:03:30Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0008",
+        "entity_id": "E017",
+        "entry_date": "2026-07-06",
+        "doc_ref": "INV-0248",
+        "receivable_cents": 2398112,
+        "revenue_cents": 1998427,
+        "tax_cents": 399685
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0069",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0009",
+      "retrieved_at": "2026-11-02T09:03:31Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0009",
+        "entity_id": "E017",
+        "entry_date": "2026-07-25",
+        "doc_ref": "INV-0249",
+        "receivable_cents": 2064034,
+        "revenue_cents": 1720028,
+        "tax_cents": 344006
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0070",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0010",
+      "retrieved_at": "2026-11-02T09:03:32Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0010",
+        "entity_id": "E017",
+        "entry_date": "2026-08-18",
+        "doc_ref": "INV-0250",
+        "receivable_cents": 3452891,
+        "revenue_cents": 2877409,
+        "tax_cents": 575482
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0071",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0011",
+      "retrieved_at": "2026-11-02T09:03:33Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0011",
+        "entity_id": "E017",
+        "entry_date": "2026-08-14",
+        "doc_ref": "INV-0251",
+        "receivable_cents": 2302104,
+        "revenue_cents": 1918420,
+        "tax_cents": 383684
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0072",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0012",
+      "retrieved_at": "2026-11-02T09:03:34Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0012",
+        "entity_id": "E017",
+        "entry_date": "2026-08-21",
+        "doc_ref": "INV-0252",
+        "receivable_cents": 3075776,
+        "revenue_cents": 2563147,
+        "tax_cents": 512629
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0073",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0013",
+      "retrieved_at": "2026-11-02T09:03:35Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0013",
+        "entity_id": "E017",
+        "entry_date": "2026-09-14",
+        "doc_ref": "INV-0253",
+        "receivable_cents": 3343127,
+        "revenue_cents": 2785939,
+        "tax_cents": 557188
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0074",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0014",
+      "retrieved_at": "2026-11-02T09:03:36Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0014",
+        "entity_id": "E017",
+        "entry_date": "2026-09-10",
+        "doc_ref": "INV-0254",
+        "receivable_cents": 1960475,
+        "revenue_cents": 1633729,
+        "tax_cents": 326746
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0075",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0015",
+      "retrieved_at": "2026-11-02T09:03:37Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0015",
+        "entity_id": "E017",
+        "entry_date": "2026-09-02",
+        "doc_ref": "INV-0255",
+        "receivable_cents": 3002737,
+        "revenue_cents": 2502281,
+        "tax_cents": 500456
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0076",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0016",
+      "retrieved_at": "2026-11-02T09:03:38Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0016",
+        "entity_id": "E017",
+        "entry_date": "2026-10-02",
+        "doc_ref": "INV-0257",
+        "receivable_cents": 1455978,
+        "revenue_cents": 1213315,
+        "tax_cents": 242663
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0077",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0017",
+      "retrieved_at": "2026-11-02T09:03:39Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0017",
+        "entity_id": "E017",
+        "entry_date": "2026-10-05",
+        "doc_ref": "INV-0258",
+        "receivable_cents": 2284973,
+        "revenue_cents": 2115716,
+        "tax_cents": 169257
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0078",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0018",
+      "retrieved_at": "2026-11-02T09:03:40Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0018",
+        "entity_id": "E017",
+        "entry_date": "2026-10-08",
+        "doc_ref": "INV-0259",
+        "receivable_cents": 1642530,
+        "revenue_cents": 1368775,
+        "tax_cents": 273755
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0079",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0019",
+      "retrieved_at": "2026-11-02T09:03:41Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0019",
+        "entity_id": "E017",
+        "entry_date": "2026-10-11",
+        "doc_ref": "INV-0260",
+        "receivable_cents": 3306686,
+        "revenue_cents": 2755572,
+        "tax_cents": 551114
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0080",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0020",
+      "retrieved_at": "2026-11-02T09:03:42Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0020",
+        "entity_id": "E017",
+        "entry_date": "2026-10-14",
+        "doc_ref": "INV-0261",
+        "receivable_cents": 2320849,
+        "revenue_cents": 2148934,
+        "tax_cents": 171915
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0081",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0021",
+      "retrieved_at": "2026-11-02T09:03:43Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0021",
+        "entity_id": "E017",
+        "entry_date": "2026-10-17",
+        "doc_ref": "INV-0262",
+        "receivable_cents": 2008618,
+        "revenue_cents": 1673848,
+        "tax_cents": 334770
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0082",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0022",
+      "retrieved_at": "2026-11-02T09:03:44Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0022",
+        "entity_id": "E017",
+        "entry_date": "2026-10-20",
+        "doc_ref": "INV-0263",
+        "receivable_cents": 1434949,
+        "revenue_cents": 1150791,
+        "tax_cents": 284158
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0083",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0023",
+      "retrieved_at": "2026-11-02T09:03:45Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0023",
+        "entity_id": "E017",
+        "entry_date": "2026-10-23",
+        "doc_ref": "INV-0264",
+        "receivable_cents": 1822134,
+        "revenue_cents": 1687161,
+        "tax_cents": 134973
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0084",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0024",
+      "retrieved_at": "2026-11-02T09:03:46Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0024",
+        "entity_id": "E017",
+        "entry_date": "2026-10-26",
+        "doc_ref": "INV-0265",
+        "receivable_cents": 1537687,
+        "revenue_cents": 1281406,
+        "tax_cents": 256281
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0085",
+      "source_system": "proofline-demo-db",
+      "record_ref": "journal_entries:JE-0025",
+      "retrieved_at": "2026-11-02T09:03:47Z",
+      "kind": "journal_entry",
+      "provenance": {
+        "tool": "list_journal_entries",
+        "call_ids": [
+          "call-0015"
+        ],
+        "sql": "SELECT * FROM journal_entries WHERE entity_id = ? ORDER BY entry_id LIMIT 501",
+        "params": [
+          "E017"
+        ],
+        "case_id": "CASE-RISK-2026-0001"
+      },
+      "payload": {
+        "entry_id": "JE-0025",
+        "entity_id": "E017",
+        "entry_date": "2026-10-28",
+        "doc_ref": "INV-0266",
+        "receivable_cents": 4140000,
+        "revenue_cents": 3450000,
+        "tax_cents": 690000
+      },
+      "validation_status": "validated",
+      "validation_notes": [],
+      "text_flags": []
+    },
+    {
+      "evidence_id": "EV-0086",
       "source_system": "proofline-demo-db",
       "record_ref": "invoices:INV-0268",
-      "retrieved_at": "2026-11-02T09:02:43Z",
+      "retrieved_at": "2026-11-02T09:03:51Z",
       "kind": "invoice",
       "provenance": {
         "tool": "list_invoices",
         "call_ids": [
-          "call-0012",
-          "call-0013"
+          "call-0016",
+          "call-0017"
         ],
         "sql": "SELECT * FROM invoices WHERE (issuer_id = ? OR recipient_id = ?) ORDER BY issue_date, invoice_id LIMIT 501",
         "params": [
@@ -2475,16 +3720,44 @@
     "EV-0046": "transactions:TXN-0221",
     "EV-0047": "transactions:TXN-0222",
     "EV-0048": "transactions:TXN-0224",
-    "EV-0049": "transactions:TXN-0223",
-    "EV-0050": "transactions:TXN-0225",
-    "EV-0051": "transactions:TXN-0226",
-    "EV-0052": "agg:monthly:E017:2026-05",
-    "EV-0053": "agg:monthly:E017:2026-06",
-    "EV-0054": "agg:monthly:E017:2026-07",
-    "EV-0055": "agg:monthly:E017:2026-08",
-    "EV-0056": "agg:monthly:E017:2026-09",
-    "EV-0057": "agg:monthly:E017:2026-10",
-    "EV-0058": "invoices:INV-0268"
+    "EV-0049": "transactions:TXN-0227",
+    "EV-0050": "transactions:TXN-0223",
+    "EV-0051": "transactions:TXN-0225",
+    "EV-0052": "transactions:TXN-0226",
+    "EV-0053": "agg:monthly:E017:2026-05",
+    "EV-0054": "agg:monthly:E017:2026-06",
+    "EV-0055": "agg:monthly:E017:2026-07",
+    "EV-0056": "agg:monthly:E017:2026-08",
+    "EV-0057": "agg:monthly:E017:2026-09",
+    "EV-0058": "agg:monthly:E017:2026-10",
+    "EV-0059": "credit_notes:CRN-0001",
+    "EV-0060": "credit_notes:CRN-0002",
+    "EV-0061": "journal_entries:JE-0001",
+    "EV-0062": "journal_entries:JE-0002",
+    "EV-0063": "journal_entries:JE-0003",
+    "EV-0064": "journal_entries:JE-0004",
+    "EV-0065": "journal_entries:JE-0005",
+    "EV-0066": "journal_entries:JE-0006",
+    "EV-0067": "journal_entries:JE-0007",
+    "EV-0068": "journal_entries:JE-0008",
+    "EV-0069": "journal_entries:JE-0009",
+    "EV-0070": "journal_entries:JE-0010",
+    "EV-0071": "journal_entries:JE-0011",
+    "EV-0072": "journal_entries:JE-0012",
+    "EV-0073": "journal_entries:JE-0013",
+    "EV-0074": "journal_entries:JE-0014",
+    "EV-0075": "journal_entries:JE-0015",
+    "EV-0076": "journal_entries:JE-0016",
+    "EV-0077": "journal_entries:JE-0017",
+    "EV-0078": "journal_entries:JE-0018",
+    "EV-0079": "journal_entries:JE-0019",
+    "EV-0080": "journal_entries:JE-0020",
+    "EV-0081": "journal_entries:JE-0021",
+    "EV-0082": "journal_entries:JE-0022",
+    "EV-0083": "journal_entries:JE-0023",
+    "EV-0084": "journal_entries:JE-0024",
+    "EV-0085": "journal_entries:JE-0025",
+    "EV-0086": "invoices:INV-0268"
   },
   "timeline": [
     {
@@ -2525,7 +3798,7 @@
     },
     {
       "date": "2026-10-14",
-      "evidence_id": "EV-0058",
+      "evidence_id": "EV-0086",
       "event": "Invoice INV-0268 E021 -> E022",
       "amount_cents": 47500000
     },
@@ -2540,6 +3813,12 @@
       "evidence_id": "EV-0046",
       "event": "Payment TXN-0221 E001 -> E017",
       "amount_cents": 1455978
+    },
+    {
+      "date": "2026-10-19",
+      "evidence_id": "EV-0059",
+      "event": "Credit note CRN-0001 on INV-0254",
+      "amount_cents": 980237
     },
     {
       "date": "2026-10-20",
@@ -2578,26 +3857,38 @@
       "amount_cents": 1281406
     },
     {
+      "date": "2026-10-27",
+      "evidence_id": "EV-0060",
+      "event": "Credit note CRN-0002 on INV-0254",
+      "amount_cents": 980237
+    },
+    {
       "date": "2026-10-28",
       "evidence_id": "EV-0029",
       "event": "Invoice INV-0266 E017 -> E003",
       "amount_cents": 3450000
     },
     {
-      "date": "2026-10-31",
+      "date": "2026-10-30",
       "evidence_id": "EV-0049",
+      "event": "Payment TXN-0227 E001 -> E017",
+      "amount_cents": 1455978
+    },
+    {
+      "date": "2026-10-31",
+      "evidence_id": "EV-0050",
       "event": "Payment TXN-0223 E010 -> E017",
       "amount_cents": 3306686
     },
     {
       "date": "2026-10-31",
-      "evidence_id": "EV-0050",
+      "evidence_id": "EV-0051",
       "event": "Payment TXN-0225 E020 -> E017",
       "amount_cents": 1704949
     },
     {
       "date": "2026-10-31",
-      "evidence_id": "EV-0051",
+      "evidence_id": "EV-0052",
       "event": "Payment TXN-0226 E025 -> E017",
       "amount_cents": 2024593
     }
@@ -2677,7 +3968,8 @@
     }
   ],
   "uncertainty": [
-    "Absence of a payment is judged only against the collected transaction records"
+    "Absence of a payment is judged only against the collected transaction records",
+    "Absence of a journal entry is judged only against the collected journal records"
   ],
   "integrity_notes": [
     {
@@ -2691,7 +3983,7 @@
   ],
   "suggested_evidence_requests": [],
   "validation": {
-    "validated": 58,
+    "validated": 86,
     "rejected": [],
     "missing": [],
     "complete": true,
@@ -2701,28 +3993,12 @@
   },
   "gateway_decisions": [
     {
-      "call_id": "call-0008",
-      "decision": "allow",
-      "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
-      "role": "investigation-agent",
-      "checked_at": "2026-11-02T09:01:31Z"
-    },
-    {
-      "call_id": "call-0009",
-      "decision": "allow",
-      "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
-      "role": "investigation-agent",
-      "checked_at": "2026-11-02T09:01:35Z"
-    },
-    {
       "call_id": "call-0010",
       "decision": "allow",
       "reason": "ok",
       "policy_ref": "proofline-policy/v1",
       "role": "investigation-agent",
-      "checked_at": "2026-11-02T09:02:06Z"
+      "checked_at": "2026-11-02T09:02:05Z"
     },
     {
       "call_id": "call-0011",
@@ -2730,7 +4006,7 @@
       "reason": "ok",
       "policy_ref": "proofline-policy/v1",
       "role": "investigation-agent",
-      "checked_at": "2026-11-02T09:02:31Z"
+      "checked_at": "2026-11-02T09:02:09Z"
     },
     {
       "call_id": "call-0012",
@@ -2746,7 +4022,39 @@
       "reason": "ok",
       "policy_ref": "proofline-policy/v1",
       "role": "investigation-agent",
-      "checked_at": "2026-11-02T09:02:44Z"
+      "checked_at": "2026-11-02T09:03:06Z"
+    },
+    {
+      "call_id": "call-0014",
+      "decision": "allow",
+      "reason": "ok",
+      "policy_ref": "proofline-policy/v1",
+      "role": "investigation-agent",
+      "checked_at": "2026-11-02T09:03:15Z"
+    },
+    {
+      "call_id": "call-0015",
+      "decision": "allow",
+      "reason": "ok",
+      "policy_ref": "proofline-policy/v1",
+      "role": "investigation-agent",
+      "checked_at": "2026-11-02T09:03:20Z"
+    },
+    {
+      "call_id": "call-0016",
+      "decision": "allow",
+      "reason": "ok",
+      "policy_ref": "proofline-policy/v1",
+      "role": "investigation-agent",
+      "checked_at": "2026-11-02T09:03:48Z"
+    },
+    {
+      "call_id": "call-0017",
+      "decision": "allow",
+      "reason": "ok",
+      "policy_ref": "proofline-policy/v1",
+      "role": "investigation-agent",
+      "checked_at": "2026-11-02T09:03:52Z"
     }
   ],
   "reviews": [
@@ -2754,13 +4062,13 @@
       "decision": "approve",
       "reviewer_id": "reviewer-01",
       "rationale": "Evidence package accepted for follow-up.",
-      "decided_at": "2026-11-02T09:02:55Z",
+      "decided_at": "2026-11-02T09:04:03Z",
       "requested_evidence": []
     }
   ],
   "audit": {
-    "records": 43,
-    "head_hash": "bf0c8bde2040814bae7caada700cdaafa77ec512a891bf5ed8290d6989dcef03",
+    "records": 51,
+    "head_hash": "84f5756ce6ac778648ad5b4a7fa4fd58a085bd86142a64caff529c432e978efb",
     "chain_valid": true,
     "first_bad_seq": null
   }

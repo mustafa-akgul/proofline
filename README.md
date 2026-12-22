@@ -10,13 +10,13 @@
   <a href="https://github.com/mustafa-akgul/proofline/actions/workflows/ci.yml"><img src="https://github.com/mustafa-akgul/proofline/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
 </p>
 
-Proofline is a reference prototype of that idea, built on synthetic invoice and payment data. It runs offline with the Python standard library, needs no API key, and ships with 65 tests.
+Proofline is a reference prototype of that idea, built on synthetic invoice and payment data. The core runs offline with the Python standard library and needs no API key. A local language model and LangGraph are optional. 100 tests cover it.
 
 ```bash
 git clone https://github.com/mustafa-akgul/proofline.git && cd proofline
 pip install -e ".[dev]"
 python -m proofline demo        # well under a second, writes out/case_v2.md
-python -m pytest                # 65 tests
+python -m pytest                # 100 tests
 ```
 
 ## The 10-second version
@@ -36,7 +36,7 @@ python -m pytest                # 65 tests
 | It is | It is not |
 |---|---|
 | A worked design for an evidence-to-case workflow, with the safety-critical core implemented and tested | A product, a deployed system, or something with measured accuracy |
-| A demonstration that claim verification, policy enforcement and audit can be plain, testable code | An LLM application. The default narrator is a deterministic template; the model adapter is an unimplemented interface |
+| A demonstration that claim verification, policy enforcement and audit can be plain, testable code | Evidence of how well any model writes. The default narrator is a deterministic template, and **no real-model result is published yet** (see [measuring a model](#measuring-a-real-model)) |
 | Runnable end to end on synthetic data in well under a second | Connected to any real data source, detector or case-management system |
 | Explicit about what is designed but not built (see [status](#status)) | A fraud detector. Detection is upstream and out of scope; Proofline starts from a risk event |
 
@@ -55,7 +55,7 @@ The [one-page executive architecture](assets/architecture-executive.png) shows e
 
 1. **Plan and collect.** The controller asks for evidence through the gateway. Each record becomes an evidence item with its tool, query, parameters and call id.
 2. **Validate.** Code re-reads each record from the source through a separate read-only handle, checks numeric sanity, and reports what is missing. Only validated items continue.
-3. **Analyze.** Rule-based findings from validated evidence: volume against the entity's own baseline, closed invoice chains, tax amounts, reused invoice numbers, invoices without a matching payment. A finding is *confirmed* or only a *candidate*.
+3. **Analyze.** Rule-based findings from validated evidence: volume against the entity's own baseline, closed invoice chains, tax amounts, reused invoice numbers, invoices without a matching payment, double payments, credit notes above the invoice they correct, and invoices that the journal misstates or misses. A finding is *confirmed* or only a *candidate*.
 4. **Narrate and verify.** Findings become claims. The verifier accepts a claim only if its evidence exists and is validated, every number matches a value recomputed from that evidence, every record id in the text is cited, its structural checks hold, and it contains no legal conclusion.
 5. **Review.** The case package lists verified claims, an evidence matrix, a timeline, the entity graph, and what could not be established. The reviewer can ask for more evidence; the request re-enters at step 1, and the scope grows only when a validated record actually names the new entity.
 
@@ -78,6 +78,33 @@ The [engineering architecture](assets/architecture-engineering.png) shows the tr
 
 Every number in that sentence is recomputed from the three cited invoices before the sentence is allowed into the package. The JSON and HTML versions are alongside it.
 
+## Let a local model write the sentences
+
+```bash
+python -m proofline demo --model qwen2.5:7b     # needs a running Ollama server
+```
+
+The model receives one short brief per finding: the topic, the exact numbers, and the ids it may mention. It returns one sentence. Evidence, facts and checks still come from code, so the model cannot pick its own evidence or loosen a check. The verifier then rejects a sentence with a number, id or date that the evidence does not contain, with a legal conclusion, or with a hypothesis worded as a fact. A rejected sentence goes back with the reasons, at most twice, and is withheld after that.
+
+### Measuring a real model
+
+```bash
+python -m proofline measure --model qwen2.5:7b --runs 5
+```
+
+This counts how many first drafts the verifier rejects, for which reasons, how many are repaired, and how long a sentence takes. It also lists the accepted sentences, because **the verifier does not check meaning**: a sentence with the right numbers in the wrong relation can pass, and only a reader catches it. No result is published here until such a run has been read by a person.
+
+## Pause for the reviewer, continue in another process
+
+```bash
+pip install -e ".[graph]"
+python -m proofline case start  --out out/case                               # stops at the review
+python -m proofline case decide --out out/case --decision request_evidence   # later, in a new process
+python -m proofline case decide --out out/case --decision approve
+```
+
+[`graph.py`](src/proofline/graph.py) runs the same steps as a LangGraph graph. The review is an `interrupt`, and the state is checkpointed to SQLite as plain values. A test starts, denies, extends and approves one case in five separate processes. Another kills the narrator half way and resumes without collecting the evidence again. A third checks that the graph and the plain state machine produce the same case.
+
 ## Status
 
 | Component | Status |
@@ -88,10 +115,10 @@ Every number in that sentence is recomputed from the three cited invoices before
 | Evidence items with provenance; deterministic validation and completeness report | Built, tested |
 | Relationship, pattern and timeline analysis | Built, tested (rule-based) |
 | Claim verifier, including a deliberately hallucinated claim being caught | Built, tested |
-| Narrator | Template narrator built. Simulated faulty narrator built for the demo. **LLM adapter: interface only** |
+| Narrator | Template narrator built. Simulated faulty narrator built for the demo. Ollama narrator built, tested against scripted answers. **Not measured with a real model** |
 | Case package (JSON, Markdown, HTML), human review with evidence-request loop | Built, tested. Reviewer is an API call, **no UI** |
 | Policy engine | JSON policy evaluated in Python. **Open Policy Agent: design only** |
-| Orchestration | Plain state machine. **LangGraph: design only** |
+| Orchestration | Plain state machine by default. LangGraph graph with durable checkpoints built, tested (optional) |
 | Tool interface | Local tool registry. **MCP server: design only** |
 | Data layer | SQLite. **PostgreSQL, or Trino over Iceberg: design only** |
 | Provenance and tracing | Provenance fields and audit log. **OpenLineage and OpenTelemetry export: design only** |
@@ -103,22 +130,25 @@ No performance figures are claimed. There is no benchmark, no customer and no de
 
 ## Why these choices
 
-- **Plain state machine, not an agent framework.** Every transition is explicit, audited and testable. The graph maps directly onto LangGraph if branching grows.
+- **The steps do not depend on a framework.** Each step is a plain method. The state machine and the LangGraph graph both call it, and a test holds them to the same result.
 - **Policy as data in front of every tool.** Reading `policy.json` is how a reviewer sees what an agent may do. Moving the same rules to OPA keeps the gateway's shape.
 - **Verification by recomputation, not by asking a second model.** A fact is accepted because code reproduced it from cited records, which is cheap, repeatable and explainable to a reviewer.
 - **Free text is data.** A record in the demo contains a note that tries to instruct the agent. It is flagged, kept as evidence, withheld from the narrator, and has no effect on any finding (tested).
-- **Stdlib only.** Nothing to install, nothing to configure, nothing that can drift.
+- **A core without dependencies.** The gateway, the verifier and the audit log use the standard library only. LangGraph is an optional extra.
 
 ## Tests
 
-`python -m pytest` runs 65 tests:
+`python -m pytest` runs 100 tests:
 
 | File | Tests | Covers |
 |---|---|---|
 | `test_gateway.py` | 15 | allow and deny reasons, enforcement tools refused, scope, scope grants and cap, row limit, write attempts on the data handle |
 | `test_evidence.py` | 14 | provenance, de-duplication, re-verification against source, numeric sanity, completeness, injection-like text |
 | `test_verifier.py` | 13 | hallucinated numbers, fabricated ids, legal wording, missing evidence, structural checks, recomputed predicates |
-| `test_pipeline.py` | 17 | findings and candidates, faulty draft repaired, stubborn narrator withheld, evidence-request loop, role limits on decisions, package contents, HTML escaping, end-to-end demo, reproducibility |
+| `test_bookkeeping.py` | 11 | double payment, over-credited invoice, misbooked and unbooked invoices, and the evidence each claim needs |
+| `test_llm.py` | 17 | invented numbers, ids, dates and verdicts caught and sent back, unusable answers withheld, what the model may see, Ollama requests and errors |
+| `test_graph.py` | 8 | same result as the state machine, review in another process, crash and resume, denied reviewer, no pickles in checkpoints |
+| `test_pipeline.py` | 16 | findings and candidates, faulty draft repaired, stubborn narrator withheld, evidence-request loop, role limits on decisions, package contents, HTML escaping, end-to-end demo, reproducibility |
 | `test_audit.py` | 4 | chain validity, rejected UPDATE and DELETE, tamper and deletion detection |
 | `test_synth.py` | 2 | deterministic generation, planted anomalies present |
 
@@ -133,14 +163,17 @@ src/proofline/
   tools.py          governed tools (read-only) and refused enforcement tools
   evidence.py       evidence store, provenance, deterministic validation
   analysis.py       findings, timeline, entity graph
-  narrator.py       template narrator, simulated faulty narrator, LLM seam
+  narrator.py       template narrator, simulated faulty narrator, LLM narrator
+  llm.py            Ollama client (standard library)
+  measure.py        counts what the verifier rejects from a real model
+  graph.py          LangGraph graph with checkpoints (optional)
   verifier.py       claim-level verification
   investigation.py  controller and human review
   casepkg.py        case package: JSON, Markdown, HTML
   audit.py          hash-chained append-only log
   synth.py          synthetic data with planted anomalies
-  cli.py            python -m proofline demo | audit-verify
-tests/              65 tests
+  cli.py            python -m proofline demo | case | measure | audit-verify
+tests/              100 tests
 docs/               CASE_STUDY, ARCHITECTURE, VERIFICATION
 assets/             diagrams (SVG and PNG), terminal recording
 scripts/            regenerates every asset: build_visuals.py, build_terminal.py
@@ -151,6 +184,9 @@ Regenerate the visuals with `python scripts/build_visuals.py` and `python script
 
 ## Limitations
 
+- The verifier checks numbers, ids, dates, structure and wording. It does not understand a sentence, so a model can still state correct numbers in a wrong relation.
+- A graph node that dies half way runs again, so its audit records can appear twice. The checkpoint file holds the case scope and needs the same protection as the audit log.
+- When a pattern occurs more than once (two invoices paid twice, for example), the analysis reports the first one only.
 - Synthetic data and one scenario. The rules are tuned to the planted patterns and say nothing about real-world detection quality.
 - The planner is fixed per risk category; it does not choose tools adaptively.
 - Absence of a payment is judged only against the collected transaction records, and the case package says so.

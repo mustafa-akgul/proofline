@@ -48,7 +48,7 @@ def build() -> Svg:
         ("Evidence collection", "Records become evidence items with provenance:", "tool, query, parameters and call id."),
         ("Deterministic validation", "Re-check each record against the source, check", "numeric sanity, report what is missing."),
         ("Relationship and timeline analysis", "Rule-based patterns on validated evidence only.", "A graph database is a design option."),
-        ("Narrative", "Findings become claims. Template narrator;", "the LLM adapter is a design seam."),
+        ("Narrative", "Findings become claims. Template by default,", "or a local model that writes the sentences."),
         ("Claim-level verification", "Every number recomputed, every id cited, no legal", "conclusions. Rejected claims go back to step 6."),
     ]
     ys = []
@@ -102,7 +102,7 @@ def build() -> Svg:
 
     S.rect(768, 856, 784, 108, fill="#FFFFFF", stroke=LINE, rx=10)
     S.text(788, 884, "Open-source building blocks named in the design (not integrated in the prototype)", 14.5, 700, INK, maxw=744)
-    chips = ["LangGraph", "MCP", "Open Policy Agent", "Trino + Iceberg", "PostgreSQL", "OpenTelemetry", "OpenLineage", "Apache AGE / Neo4j"]
+    chips = ["MCP", "Open Policy Agent", "Trino + Iceberg", "PostgreSQL", "OpenTelemetry", "OpenLineage", "Apache AGE / Neo4j"]
     cx, cy = 788, 900
     for c in chips:
         w = tw(c, 12.5, bold=True) + 22
