@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from proofline import synth
+from proofline import signins, synth
 from proofline.audit import AuditLog
 from proofline.casepkg import build_package, render_html, render_markdown
 from proofline.clock import Clock, DeterministicClock
@@ -192,6 +192,42 @@ def cmd_case(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_signin(args: argparse.Namespace) -> int:
+    """Opens a case for one sign-in risk event, or for every event with --all."""
+    data, out_dir = Path(args.data), Path(args.out)
+    if not (data / "risk_events.jsonl").is_file() or not (data / "signins.db").is_file():
+        raise FileNotFoundError(f"{data.as_posix()} has no risk_events.jsonl and signins.db. "
+                                "Run this in the repository folder, or name a folder with --data.")
+    events = signins.load_events(data / "risk_events.jsonl")
+    if not args.all:
+        events = [e for e in events if e.risk_id == args.risk] if args.risk else events[:1]
+    if not events:
+        raise ValueError(f"no risk event {args.risk or ''} in {data / 'risk_events.jsonl'}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "audit.db").unlink(missing_ok=True)
+    clock = Clock()
+    audit = AuditLog(str(out_dir / "audit.db"), clock)
+    inv = Investigation(str(data / "signins.db"), audit, clock, _narrator(args), agent_id="agent-02")
+    reported = confirmed = 0
+    for risk in events:
+        case = inv.run(risk)
+        codes = {signins.UPSTREAM_RULES.get(r.split(":", 1)[0]) for r in risk.detection_evidence}
+        reported += len(risk.detection_evidence)
+        confirmed += len(codes & {f.code for f in case.findings})
+        print(f"{bold(case.case_id)}: {len(case.claims)} verified claims, {len(case.withheld)} withheld, "
+              f"{len(case.validation['missing'])} requirements missing")
+        for claim in case.claims:
+            print(f"   {ok('+')} {claim.statement}")
+        pkg = build_package(case, audit)
+        (out_dir / f"{case.case_id}.json").write_text(json.dumps(pkg, indent=2, ensure_ascii=False), encoding="utf-8")
+        (out_dir / f"{case.case_id}.md").write_text(render_markdown(pkg), encoding="utf-8")
+        (out_dir / f"{case.case_id}.html").write_text(render_html(pkg), encoding="utf-8")
+    valid, _ = audit.verify()
+    print(f"\n{len(events)} case(s) in {out_dir.as_posix()}. {confirmed} of {reported} detector reasons confirmed from "
+          f"the records. Audit chain {ok('valid') if valid else bad('BROKEN')}. Every case waits for a reviewer.")
+    return 0
+
+
 def cmd_measure(args: argparse.Namespace) -> int:
     from proofline.measure import measure
 
@@ -225,6 +261,12 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--decision", choices=["approve", "reject", "request_evidence"], default="request_evidence")
     c.add_argument("--reviewer", default="reviewer-01")
     c.add_argument("--rationale", default="Decided on the command line.")
+    s = sub.add_parser("signin", parents=[model], help="open a case for a suspicious sign-in from login-risk-pipeline")
+    s.add_argument("--data", default="examples/signins", help="folder with risk_events.jsonl and signins.db")
+    s.add_argument("--risk", help="risk id (default: the first event)")
+    s.add_argument("--all", action="store_true", help="open a case for every event")
+    s.add_argument("--out", default="out/signin", help="output directory (default: out/signin)")
+    s.add_argument("--model", help="let this local Ollama model write the sentences")
     m = sub.add_parser("measure", parents=[model], help="count how often the verifier rejects a real model")
     m.add_argument("--model", required=True, help="Ollama model name, for example qwen2.5:7b")
     m.add_argument("--runs", type=int, default=5)
@@ -238,10 +280,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.cmd == "case":
             return cmd_case(args)
+        if args.cmd == "signin":
+            return cmd_signin(args)
         if args.cmd == "measure":
             return cmd_measure(args)
         return cmd_audit_verify(args.path)
-    except (ModelUnavailable, PermissionError, ValueError) as exc:
+    except (ModelUnavailable, PermissionError, ValueError, FileNotFoundError) as exc:
         print(f"{bad('error')} {exc}", file=sys.stderr)
         return 1
 

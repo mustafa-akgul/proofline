@@ -10,11 +10,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from proofline import analysis
 from proofline.audit import AuditLog
 from proofline.clock import Clock
 from proofline.contracts import (Claim, EvidenceItem, Finding, GatewayDecision, ReviewDecision,
                                  RiskEvent, ToolCall)
+from proofline.domains import domain_for
 from proofline.evidence import EvidenceStore, validate
 from proofline.gateway import Gateway
 from proofline.narrator import Narrator, TemplateNarrator
@@ -68,20 +68,16 @@ class Investigation:
     # -- stages -----------------------------------------------------------------------
     def collect(self, case_id: str, risk: RiskEvent, version: int,
                 extra_calls: list[dict[str, Any]]) -> tuple[EvidenceStore, list[GatewayDecision]]:
+        domain = domain_for(risk)
         if not self.gateway.scope(case_id):
             self.gateway.open_case(case_id, [risk.entity_ref], self.agent_id)
         self._step(case_id, "plan", version=version, entity=risk.entity_ref, category=risk.risk_category)
 
-        plan = [("get_entity", {"entity_id": risk.entity_ref}),
-                ("list_invoices", {"entity_id": risk.entity_ref, "role": "any"}),
-                ("list_transactions", {"entity_id": risk.entity_ref}),
-                ("monthly_invoice_summary", {"entity_id": risk.entity_ref}),
-                ("list_credit_notes", {"entity_id": risk.entity_ref}),
-                ("list_journal_entries", {"entity_id": risk.entity_ref})]
+        plan = domain.plan(risk)
         plan += [(c["tool"], {k: v for k, v in c.items() if k not in ("tool", "reason")})
                  for c in extra_calls]
 
-        store = EvidenceStore(case_id, self.clock)
+        store = EvidenceStore(case_id, self.clock, domain.source_system)
         decisions: list[GatewayDecision] = []
         for tool, args in plan:
             call = self._call(case_id, "collect", tool, args)
@@ -93,14 +89,14 @@ class Investigation:
                    denied=sum(d.decision == "deny" for d in decisions))
         return store, decisions
 
-    def validate(self, case_id: str, store: EvidenceStore) -> dict[str, Any]:
-        validation = validate(store, self.db_path)
+    def validate(self, case_id: str, store: EvidenceStore, risk: RiskEvent) -> dict[str, Any]:
+        validation = validate(store, self.db_path, domain_for(risk).required)
         self._step(case_id, "validate", validated=validation["validated"],
                    rejected=len(validation["rejected"]), missing=len(validation["missing"]))
         return validation
 
     def analyze(self, case_id: str, store: EvidenceStore, risk: RiskEvent) -> list[Finding]:
-        findings = analysis.analyze(store, risk)
+        findings = domain_for(risk).analyze(store, risk)
         self._step(case_id, "analyze", findings=[f.code for f in findings])
         return findings
 
@@ -131,7 +127,7 @@ class Investigation:
             extra_calls: list[dict[str, Any]] | None = None) -> Case:
         case_id = f"CASE-{risk.risk_id}"
         store, decisions = self.collect(case_id, risk, version, extra_calls or [])
-        validation = self.validate(case_id, store)
+        validation = self.validate(case_id, store, risk)
         findings = self.analyze(case_id, store, risk)
         rounds: list[dict[str, Any]] = []
         feedback: list[Claim] | None = None

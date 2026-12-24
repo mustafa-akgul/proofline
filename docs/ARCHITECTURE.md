@@ -18,14 +18,28 @@ plan -> collect (via gateway) -> validate -> analyze -> narrate -> verify -> pac
 
 `graph.py` runs the same methods as LangGraph nodes. The verifier loop is a conditional edge, the review is an `interrupt`, and a SQLite checkpointer stores the state after every node, so a case can wait for its reviewer without a running process. The state holds plain JSON values. On restart the case scope is read from the checkpoint and the audit log records `case_restored`.
 
+## Two kinds of risk event
+
+`domains.py` maps a risk category to its plan, required evidence, analysis, timeline and uncertainty notes. Everything else is shared. An unknown category is refused.
+
+| | `invoice-flow-anomaly` | `suspicious-signin` |
+|---|---|---|
+| Source | Synthetic database (`synth.py`) | `signins.db` exported by login-risk-pipeline |
+| Agent and role | `agent-01`, `investigation-agent` | `agent-02`, `signin-investigation-agent` |
+| Scope | Starts with one entity, a reviewer can extend it to eight | One account, never extended |
+| Findings | Nine, see `analysis.py` | Four, see `signins.py` |
+
+The upstream event names a sign-in and the rules it matched. `signins.py` looks for each reason again in the collected records, with its own thresholds. A reason that is not confirmed becomes an uncertainty note, and an event whose sign-in does not exist, failed, or belongs to another account yields no claim at all.
+
 ## Components
 
 | Module | Responsibility |
 |---|---|
 | `gateway.py`, `policy.json` | The only way to run a tool. Checks, in order: identity is a known principal, the case exists, the tool exists, the role grants it, the tool is read-only, the purpose is permitted, every entity argument is in the case scope, the result is within the row limit. Also owns scope grants. The data handle is opened with `mode=ro` and `PRAGMA query_only`, so a gateway bug still cannot write |
-| `tools.py` | Six read tools. Three write or enforcement tools exist only so the policy has something to refuse; they raise if ever reached |
+| `tools.py` | Twelve read tools, six per domain. Three write or enforcement tools exist only so the policy has something to refuse; they raise if ever reached |
 | `evidence.py` | Wraps tool records as evidence items with provenance. Validation re-reads each record through an independent read-only handle, checks numeric sanity (positive amounts, tax within range, valid dates, positive counts, balanced journal entries), and returns a completeness report. Flags instruction-like text |
 | `analysis.py` | Rule-based findings over validated evidence only: volume against baseline, closed chains (up to 4 hops, date-ordered), tax-amount mismatch, reused invoice numbers, invoices without a matching payment, double payments, credit notes above their invoice, journal entries that differ from the invoice, invoices without a journal entry. Also timeline and entity graph |
+| `signins.py`, `domains.py` | The sign-in domain and the table of domains, see above |
 | `narrator.py` | `TemplateNarrator` (default), `SimulatedFaultyNarrator` (demo), `LLMNarrator`, and `safe_context()`, a view of validated evidence without free text. `LLMNarrator` sees less than that: one brief per finding with the topic, the numbers and the citable ids |
 | `llm.py` | Ollama client on the standard library, with token and latency records |
 | `measure.py` | Runs the case with a real model and counts what the verifier rejects |
@@ -55,9 +69,9 @@ A claim is accepted only when all of these hold:
 
 1. It cites at least one evidence item, and every cited item exists and is validated.
 2. Every number in the statement (after removing ids, dates and months) equals the display value of a `Fact`, and every `Fact` is stated in the text.
-3. Each `Fact` is recomputed from the evidence it names (`sum`, `count`, `max`, `min`, `median`, or `count_where` with a named predicate such as `tax_mismatch`, `unsettled` or `unbooked`) and must equal the claimed value. A fact may only use evidence the claim cites.
-4. Every invoice, payment, credit note, journal entry or entity id in the text appears in the cited evidence, and so does every date or month.
-5. Structural checks hold: `closed_chain`, `all_equal`, `not_all_equal`, `same_month`, `within_ratio`, `sum_exceeds`, `differs`, `all_pred`.
+3. Each `Fact` is recomputed from the evidence it names (`sum`, `count`, `max`, `min`, `median`, `span_minutes`, or `count_where` with a named predicate such as `tax_mismatch`, `unsettled` or `unbooked`) and must equal the claimed value. A fact may only use evidence the claim cites.
+4. Every record id, account id, IP address, date and month in the text appears in the cited evidence. In sign-in claims, so does every two-letter country code.
+5. Structural checks hold: `closed_chain`, `all_equal`, `not_all_equal`, `same_month`, `within_ratio`, `sum_exceeds`, `differs`, `all_pred`, `value_is_new`, `within_day_before`, `consecutive_successes`.
 6. The wording contains no legal conclusion (fraud, guilt, evasion, laundering, criminal, and similar).
 7. A hypothesis says that it cannot be confirmed.
 

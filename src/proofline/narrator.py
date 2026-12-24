@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 from typing import Any, Protocol
 
+from proofline import signins
 from proofline.analysis import paid_invoice_ids
 from proofline.contracts import Claim, Finding, RiskEvent
 from proofline.evidence import EvidenceStore
@@ -152,6 +153,8 @@ class TemplateNarrator:
                     f"{format_value('count', facts[1].value)} {'has' if facts[1].value == 1 else 'have'} no journal "
                     f"entry in the collected records: {listing}.", "observation", f.evidence_ids, facts,
                     [{"op": "all_pred", "pred": "unbooked", "evidence_ids": d["missing_ids"]}])
+            elif f.code in signins.WRITERS:
+                signins.WRITERS[f.code](f, store, risk, add)
         return claims
 
 
@@ -189,7 +192,8 @@ You receive a brief as JSON. Rules:
 Answer with JSON: {"statement": "..."}"""
 
 # Finding fields the model may see. Evidence ids and raw cent values stay out of the brief.
-BRIEF_DETAILS = {"month", "parties", "first_date", "last_date", "missing_link", "invoice_no", "invoice_id"}
+BRIEF_DETAILS = {"month", "parties", "first_date", "last_date", "missing_link", "invoice_no", "invoice_id",
+                 "country", "previous_country"}
 STATEMENT_SCHEMA = {"type": "object", "properties": {"statement": {"type": "string"}},
                     "required": ["statement"]}
 

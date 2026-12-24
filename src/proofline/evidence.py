@@ -19,7 +19,9 @@ from proofline.gateway import open_readonly
 
 SOURCE_SYSTEM = "proofline-demo-db"
 PK = {"invoices": "invoice_id", "transactions": "txn_id", "entities": "entity_id",
-      "credit_notes": "credit_id", "journal_entries": "entry_id"}
+      "credit_notes": "credit_id", "journal_entries": "entry_id",
+      "accounts": "account_id", "signins": "login_id", "ip_days": "ip_day_id"}
+AGGREGATES = {"monthly_summary", "country_history", "network_history"}
 REQUIRED = {"entity_profile": 1, "invoice": 1, "transaction": 1, "monthly_summary": 3}
 
 # Instruction-like text inside data fields. Detection is advisory: the real defence is that
@@ -33,6 +35,7 @@ INSTRUCTION_PATTERNS = [
     r"you (must|should) now",
 ]
 _INSTRUCTION_RE = re.compile("|".join(INSTRUCTION_PATTERNS), re.IGNORECASE)
+_SIGNIN_TIME_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z")   # fixed width, so text order is time order
 
 
 def text_flags(payload: dict[str, Any]) -> list[str]:
@@ -44,8 +47,9 @@ def text_flags(payload: dict[str, Any]) -> list[str]:
 
 
 class EvidenceStore:
-    def __init__(self, case_id: str, clock: Clock) -> None:
+    def __init__(self, case_id: str, clock: Clock, source_system: str = SOURCE_SYSTEM) -> None:
         self.case_id = case_id
+        self.source_system = source_system
         self._clock = clock
         self.items: dict[str, EvidenceItem] = {}
         self._by_ref: dict[str, str] = {}
@@ -66,7 +70,7 @@ class EvidenceStore:
                 continue
             eid = f"EV-{len(self.items) + 1:04d}"
             item = EvidenceItem(
-                evidence_id=eid, source_system=SOURCE_SYSTEM, record_ref=rec["record_ref"],
+                evidence_id=eid, source_system=self.source_system, record_ref=rec["record_ref"],
                 retrieved_at=self._clock.now(), kind=rec["kind"],
                 provenance={"tool": call.tool, "call_ids": [call.call_id], "sql": rec["sql"],
                             "params": rec["params"], "case_id": call.case_id},
@@ -89,7 +93,7 @@ class EvidenceStore:
 
 
 def _fetch_source(conn: sqlite3.Connection, item: EvidenceItem) -> dict[str, Any] | None:
-    if item.kind == "monthly_summary":
+    if item.kind in AGGREGATES:                       # not a stored row: run the same query again
         sql = item.provenance["sql"]
         if not sql.lstrip().upper().startswith("SELECT"):
             return None
@@ -127,11 +131,26 @@ def _numeric_problems(item: EvidenceItem) -> list[str]:
             date.fromisoformat(p["registered_on"])
         except (KeyError, ValueError):
             problems.append("registration_date_invalid")
+    elif item.kind == "account_profile":
+        if not 0 <= p["successes"] <= p["attempts"]:
+            problems.append("successes_out_of_range")
+    elif item.kind == "signin":
+        if p["success"] not in (0, 1):
+            problems.append("success_flag_invalid")
+        if not _SIGNIN_TIME_RE.fullmatch(str(p["login_at"])) or p["login_at"][:10] != p["login_date"]:
+            problems.append("signin_time_invalid")
+    elif item.kind in ("country_history", "network_history"):
+        if not isinstance(p["successes"], int) or p["successes"] < 1:
+            problems.append("count_not_positive")
+    elif item.kind == "ip_day":
+        if not (0 <= p["failures"] <= p["attempts"] and 0 <= p["accounts_opened"] <= p["accounts_tried"] <= p["attempts"]):
+            problems.append("address_totals_inconsistent")
     return problems
 
 
-def validate(store: EvidenceStore, db_path: str) -> dict[str, Any]:
+def validate(store: EvidenceStore, db_path: str, required: dict[str, int] | None = None) -> dict[str, Any]:
     """Re-verify every pending item. Returns a completeness report."""
+    required = REQUIRED if required is None else required
     conn = open_readonly(db_path)
     try:
         for item in store.items.values():
@@ -153,7 +172,7 @@ def validate(store: EvidenceStore, db_path: str) -> dict[str, Any]:
     for item in store.validated():
         counts[item.kind] = counts.get(item.kind, 0) + 1
     missing = [{"requirement": kind, "have": counts.get(kind, 0), "need": need}
-               for kind, need in REQUIRED.items() if counts.get(kind, 0) < need]
+               for kind, need in required.items() if counts.get(kind, 0) < need]
     rejected = [i.evidence_id for i in store.items.values() if i.validation_status == "rejected"]
     return {"validated": len(store.validated()), "rejected": rejected,
             "missing": missing, "complete": not missing,

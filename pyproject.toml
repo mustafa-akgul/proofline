@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "proofline"
-version = "0.2.0"
+version = "0.3.0"
 description = "Evidence-grounded investigation agent: a risk event becomes a verified, traceable case file, and a human decides."
 readme = "README.md"
 requires-python = ">=3.11"

@@ -1,7 +1,8 @@
 {
-  "policy_ref": "proofline-policy/v1",
+  "policy_ref": "proofline-policy/v2",
   "principals": {
     "agent-01": { "role": "investigation-agent", "kind": "agent" },
+    "agent-02": { "role": "signin-investigation-agent", "kind": "agent" },
     "reviewer-01": { "role": "reviewer", "kind": "human" }
   },
   "roles": {
@@ -11,6 +12,15 @@
       "purposes": ["risk-case-investigation"],
       "max_rows": 500,
       "max_scope_entities": 8,
+      "can_record_decision": false,
+      "can_expand_scope": false
+    },
+    "signin-investigation-agent": {
+      "tools": ["get_account", "get_signin", "list_signins", "signin_country_history",
+                "signin_network_history", "source_address_day"],
+      "purposes": ["risk-case-investigation"],
+      "max_rows": 500,
+      "max_scope_entities": 1,
       "can_record_decision": false,
       "can_expand_scope": false
     },

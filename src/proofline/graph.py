@@ -134,7 +134,7 @@ class GraphInvestigation:
 
     def _validate(self, state: CaseState) -> CaseState:
         store = self._store(state)
-        validation = self.inv.validate(state["case_id"], store)
+        validation = self.inv.validate(state["case_id"], store, _risk(state))
         return {"validation": validation, "evidence": [asdict(i) for i in store.items.values()]}
 
     def _analyze(self, state: CaseState) -> CaseState:

@@ -11,8 +11,9 @@ import html
 from dataclasses import asdict
 from typing import Any
 
-from proofline import analysis
+from proofline import signins
 from proofline.audit import AuditLog
+from proofline.domains import domain_for
 from proofline.investigation import Case
 
 BOUNDARY = ("This package assembles evidence for a human reviewer. It makes no legal finding, "
@@ -25,7 +26,7 @@ def money(cents: int) -> str:
 
 def build_package(case: Case, audit: AuditLog) -> dict[str, Any]:
     store, risk = case.store, case.risk
-    month = analysis.window_month(risk)
+    domain = domain_for(risk)
     cited: dict[str, list[str]] = {}
     for c in case.claims:
         cited[c.claim_id] = list(c.evidence_ids)
@@ -50,6 +51,7 @@ def build_package(case: Case, audit: AuditLog) -> dict[str, Any]:
                     for f in case.findings if f.code == "no_matching_payment"]
     uncertainty += ["Absence of a journal entry is judged only against the collected journal records"
                     for f in case.findings if f.code == "invoice_not_booked"]
+    uncertainty += domain.uncertainty(store, risk, case.findings)
     integrity = [{"evidence_id": i.evidence_id, "record_ref": i.record_ref, "flags": i.text_flags,
                   "handling": "free-text field excluded from narrative input; record kept as evidence"}
                  for i in store.items.values() if i.text_flags]
@@ -68,8 +70,8 @@ def build_package(case: Case, audit: AuditLog) -> dict[str, Any]:
         "evidence_matrix": matrix,
         "evidence": [asdict(i) for i in store.items.values()],
         "source_references": {i.evidence_id: i.record_ref for i in store.items.values()},
-        "timeline": [e for e in analysis.timeline(store) if e["date"].startswith(month)],
-        "entity_graph": analysis.entity_edges(store, month),
+        "timeline": domain.timeline(store, risk),
+        "entity_graph": domain.relations(store, risk),
         "uncertainty": uncertainty, "integrity_notes": integrity,
         "suggested_evidence_requests": case.suggested_requests,
         "validation": case.validation,
@@ -80,11 +82,19 @@ def build_package(case: Case, audit: AuditLog) -> dict[str, Any]:
     }
 
 
+def _is_signin(pkg: dict[str, Any]) -> bool:
+    return pkg["risk_event"]["risk_category"] == signins.CATEGORY
+
+
+def _third_column(event: dict[str, Any]) -> str:
+    return event["detail"] if "detail" in event else money(event["amount_cents"])
+
+
 def render_markdown(pkg: dict[str, Any]) -> str:
     r = pkg["risk_event"]
     out = [f"# Case {pkg['case_id']} (version {pkg['version']})", "",
            f"**Status:** {pkg['status']}  ", f"**Entity under review:** {r['entity_ref']}  ",
-           f"**Risk category:** {r['risk_category']} (upstream score {r['risk_score']}, synthetic input)  ",
+           f"**Risk category:** {r['risk_category']} (upstream score {r['risk_score']}, {'rule-based' if _is_signin(pkg) else 'synthetic input'})  ",
            f"**Authorized scope:** {', '.join(pkg['scope'])}", "", f"> {pkg['decision_boundary']}", "",
            "## Summary of verified claims", ""]
     out += [f"- **{c['claim_id']}** ({c['kind']}): {c['statement']}" for c in pkg["summary"]] or ["- none"]
@@ -103,12 +113,19 @@ def render_markdown(pkg: dict[str, Any]) -> str:
             out.append(f"  - Rejected {rej['claim_id']}: \"{rej['statement']}\" ({'; '.join(rej['reasons'])})")
     if pkg["withheld_claims"]:
         out.append(f"- {len(pkg['withheld_claims'])} claim(s) withheld after the last round.")
-    out += ["", "## Timeline (analysis window)", "", "| Date | Event | Amount | Evidence |", "|---|---|---|---|"]
-    out += [f"| {e['date']} | {e['event']} | {money(e['amount_cents'])} | {e['evidence_id']} |"
-            for e in pkg["timeline"]]
-    out += ["", "## Entity relationships (invoices in the window)", "", "| From | To | Invoices | Total |", "|---|---|---|---|"]
-    out += [f"| {e['from']} | {e['to']} | {e['invoices']} | {money(e['total_cents'])} |"
-            for e in pkg["entity_graph"]]
+    column = "Detail" if _is_signin(pkg) else "Amount"
+    out += ["", "## Timeline (analysis window)", "", f"| Date | Event | {column} | Evidence |", "|---|---|---|---|"]
+    out += [f"| {e['date']} | {e['event']} | {_third_column(e)} | {e['evidence_id']} |" for e in pkg["timeline"]]
+    if _is_signin(pkg):
+        out += ["", "## Countries of earlier successful sign-ins", "",
+                "| Country | Sign-ins | First | Last |", "|---|---|---|---|"]
+        out += [f"| {e['country']} | {e['successes']} | {e['first_date']} | {e['last_date']} |"
+                for e in pkg["entity_graph"]]
+    else:
+        out += ["", "## Entity relationships (invoices in the window)", "", "| From | To | Invoices | Total |",
+                "|---|---|---|---|"]
+        out += [f"| {e['from']} | {e['to']} | {e['invoices']} | {money(e['total_cents'])} |"
+                for e in pkg["entity_graph"]]
     out += ["", "## Missing evidence and uncertainty", ""]
     out += [f"- {u}" for u in pkg["uncertainty"]] or ["- none recorded"]
     if pkg["suggested_evidence_requests"]:
@@ -142,8 +159,9 @@ def render_html(pkg: dict[str, Any]) -> str:
     parts += ["</ul><h2>Findings</h2><table><tr><th>Finding</th><th>Status</th><th>Evidence</th></tr>"]
     parts += [f"<tr><td>{esc(f['title'])}</td><td>{esc(f['status'])}</td><td>{len(f['evidence_ids'])}</td></tr>"
               for f in pkg["findings"]]
-    parts += ["</table><h2>Timeline</h2><table><tr><th>Date</th><th>Event</th><th>Amount</th><th>Evidence</th></tr>"]
-    parts += [f"<tr><td>{esc(e['date'])}</td><td>{esc(e['event'])}</td><td>{money(e['amount_cents'])}</td>"
+    column = "Detail" if _is_signin(pkg) else "Amount"
+    parts += [f"</table><h2>Timeline</h2><table><tr><th>Date</th><th>Event</th><th>{column}</th><th>Evidence</th></tr>"]
+    parts += [f"<tr><td>{esc(e['date'])}</td><td>{esc(e['event'])}</td><td>{esc(_third_column(e))}</td>"
               f"<td>{esc(e['evidence_id'])}</td></tr>" for e in pkg["timeline"]]
     parts += ["</table><h2>Missing evidence and uncertainty</h2><ul>"]
     parts += [f"<li>{esc(u)}</li>" for u in pkg["uncertainty"]] or ["<li>none recorded</li>"]

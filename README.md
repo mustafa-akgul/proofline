@@ -10,13 +10,14 @@
   <a href="https://github.com/mustafa-akgul/proofline/actions/workflows/ci.yml"><img src="https://github.com/mustafa-akgul/proofline/actions/workflows/ci.yml/badge.svg" alt="tests"></a>
 </p>
 
-Proofline is a reference prototype of that idea, built on synthetic invoice and payment data. The core runs offline with the Python standard library and needs no API key. A local language model and LangGraph are optional. 100 tests cover it.
+Proofline is a reference prototype of that idea. It covers two kinds of risk event: anomalies in synthetic invoice and payment data, and suspicious sign-ins from a public data set. The core runs offline with the Python standard library and needs no API key. A local language model and LangGraph are optional. 131 tests cover it.
 
 ```bash
 git clone https://github.com/mustafa-akgul/proofline.git && cd proofline
 pip install -e ".[dev]"
 python -m proofline demo        # well under a second, writes out/case_v2.md
-python -m pytest                # 100 tests
+python -m proofline signin      # one case from a public sign-in data set
+python -m pytest                # 131 tests
 ```
 
 ## The 10-second version
@@ -37,8 +38,8 @@ python -m pytest                # 100 tests
 |---|---|
 | A worked design for an evidence-to-case workflow, with the safety-critical core implemented and tested | A product, a deployed system, or something with measured accuracy |
 | A demonstration that claim verification, policy enforcement and audit can be plain, testable code | Evidence of how well any model writes. The default narrator is a deterministic template, and **no real-model result is published yet** (see [measuring a model](#measuring-a-real-model)) |
-| Runnable end to end on synthetic data in well under a second | Connected to any real data source, detector or case-management system |
-| Explicit about what is designed but not built (see [status](#status)) | A fraud detector. Detection is upstream and out of scope; Proofline starts from a risk event |
+| Runnable end to end in well under a second | Connected to a live data source or a case-management system |
+| Explicit about what is designed but not built (see [status](#status)) | A detector. Detection is upstream; Proofline starts from a risk event. For sign-ins the upstream is [login-risk-pipeline](https://github.com/mustafa-akgul/login-risk-pipeline) |
 
 The invoice-ring scenario is fictional. All entities, amounts and the "risk score" are generated.
 
@@ -78,6 +79,30 @@ The [engineering architecture](assets/architecture-engineering.png) shows the tr
 
 Every number in that sentence is recomputed from the three cited invoices before the sentence is allowed into the package. The JSON and HTML versions are alongside it.
 
+## A second kind of risk event: suspicious sign-ins
+
+[login-risk-pipeline](https://github.com/mustafa-akgul/login-risk-pipeline) turns 31 million sign-in records into risk
+events with PySpark. It hands Proofline two files: the events, and a small database with the records of the accounts
+involved. The database holds no verdict and no label.
+
+```bash
+python -m proofline signin --risk RISK-213113     # one case
+python -m proofline signin --all                  # all 25 events in examples/signins
+```
+
+> Sign-in LGN-213113 on 2020-02-06 came from RO. Before it, ACC-N2678416925470323109 had 33 successful sign-ins from
+> 1 country, none of them from RO.
+
+Proofline does not repeat what the detector said. It collects the records again, applies its own checks, and lists every
+reason it cannot confirm under *Missing evidence and uncertainty*. For the 25 example events it confirms 75 of 75 reasons.
+That shows the two programs agree on what the records say. It does not show that any of these sign-ins was an attack, and
+none of the 25 carries the takeover label of the source.
+
+What had to be added: six read tools, four findings, a plan and the sentences ([`signins.py`](src/proofline/signins.py),
+[`domains.py`](src/proofline/domains.py)). The gateway, validation, draft loop, review and audit log are shared with the
+invoice case. The sign-in agent has its own role in `policy.json` and cannot read an invoice, and the invoice agent
+cannot read a sign-in.
+
 ## Let a local model write the sentences
 
 ```bash
@@ -113,7 +138,7 @@ python -m proofline case decide --out out/case --decision approve
 | Policy and tool gateway: identity, role, read-only, purpose, scope, row limit, scope grants | Built, tested |
 | Append-only, hash-chained audit log (SHA-256, triggers reject UPDATE and DELETE, tamper detection) | Built, tested |
 | Evidence items with provenance; deterministic validation and completeness report | Built, tested |
-| Relationship, pattern and timeline analysis | Built, tested (rule-based) |
+| Relationship, pattern and timeline analysis | Built, tested (rule-based), for invoices and for sign-ins |
 | Claim verifier, including a deliberately hallucinated claim being caught | Built, tested |
 | Narrator | Template narrator built. Simulated faulty narrator built for the demo. Ollama narrator built, tested against scripted answers. **Not measured with a real model** |
 | Case package (JSON, Markdown, HTML), human review with evidence-request loop | Built, tested. Reviewer is an API call, **no UI** |
@@ -123,10 +148,10 @@ python -m proofline case decide --out out/case --decision approve
 | Data layer | SQLite. **PostgreSQL, or Trino over Iceberg: design only** |
 | Provenance and tracing | Provenance fields and audit log. **OpenLineage and OpenTelemetry export: design only** |
 | Graph analysis | Pure Python over invoices. **Graph database (Apache AGE, Neo4j): design only** |
-| Upstream detector | Input contract only. **Detector: out of scope** |
+| Upstream detector | Invoices: input contract only. Sign-ins: events from login-risk-pipeline, read from a file. **No live connection** |
 | Audit head hash anchored outside the database | **Design only** |
 
-No performance figures are claimed. There is no benchmark, no customer and no deployment behind this repository.
+No performance figures are claimed for Proofline. There is no benchmark, no customer and no deployment behind this repository.
 
 ## Why these choices
 
@@ -138,7 +163,7 @@ No performance figures are claimed. There is no benchmark, no customer and no de
 
 ## Tests
 
-`python -m pytest` runs 100 tests:
+`python -m pytest` runs 131 tests:
 
 | File | Tests | Covers |
 |---|---|---|
@@ -147,6 +172,7 @@ No performance figures are claimed. There is no benchmark, no customer and no de
 | `test_verifier.py` | 13 | hallucinated numbers, fabricated ids, legal wording, missing evidence, structural checks, recomputed predicates |
 | `test_bookkeeping.py` | 11 | double payment, over-credited invoice, misbooked and unbooked invoices, and the evidence each claim needs |
 | `test_llm.py` | 17 | invented numbers, ids, dates and verdicts caught and sent back, unusable answers withheld, what the model may see, Ollama requests and errors |
+| `test_signins.py` | 31 | four findings and their opposites, unconfirmed reasons, separate agent roles, swapped countries, ids, addresses and dates caught, events off contract refused |
 | `test_graph.py` | 8 | same result as the state machine, review in another process, crash and resume, denied reviewer, no pickles in checkpoints |
 | `test_pipeline.py` | 16 | findings and candidates, faulty draft repaired, stubborn narrator withheld, evidence-request loop, role limits on decisions, package contents, HTML escaping, end-to-end demo, reproducibility |
 | `test_audit.py` | 4 | chain validity, rejected UPDATE and DELETE, tamper and deletion detection |
@@ -163,6 +189,8 @@ src/proofline/
   tools.py          governed tools (read-only) and refused enforcement tools
   evidence.py       evidence store, provenance, deterministic validation
   analysis.py       findings, timeline, entity graph
+  signins.py        suspicious sign-ins: plan, findings, sentences
+  domains.py        what to collect and how to read it, per risk category
   narrator.py       template narrator, simulated faulty narrator, LLM narrator
   llm.py            Ollama client (standard library)
   measure.py        counts what the verifier rejects from a real model
@@ -172,12 +200,12 @@ src/proofline/
   casepkg.py        case package: JSON, Markdown, HTML
   audit.py          hash-chained append-only log
   synth.py          synthetic data with planted anomalies
-  cli.py            python -m proofline demo | case | measure | audit-verify
-tests/              100 tests
+  cli.py            python -m proofline demo | signin | case | measure | audit-verify
+tests/              131 tests
 docs/               CASE_STUDY, ARCHITECTURE, VERIFICATION
 assets/             diagrams (SVG and PNG), terminal recording
 scripts/            regenerates every asset: build_visuals.py, build_terminal.py
-examples/           case package produced by the demo
+examples/           case package produced by the demo, and 25 sign-in events with their records
 ```
 
 Regenerate the visuals with `python scripts/build_visuals.py` and `python scripts/build_terminal.py` (PNG export uses a locally installed Chrome or Edge).
@@ -187,7 +215,8 @@ Regenerate the visuals with `python scripts/build_visuals.py` and `python script
 - The verifier checks numbers, ids, dates, structure and wording. It does not understand a sentence, so a model can still state correct numbers in a wrong relation.
 - A graph node that dies half way runs again, so its audit records can appear twice. The checkpoint file holds the case scope and needs the same protection as the audit log.
 - When a pattern occurs more than once (two invoices paid twice, for example), the analysis reports the first one only.
-- Synthetic data and one scenario. The rules are tuned to the planted patterns and say nothing about real-world detection quality.
+- The invoice rules are tuned to planted patterns. The sign-in data is synthesized from real behaviour, and its authors warn against production use. Neither says anything about real-world detection quality.
+- A sign-in case shows where a sign-in came from, not who made it. Every sign-in package says so.
 - The planner is fixed per risk category; it does not choose tools adaptively.
 - Absence of a payment is judged only against the collected transaction records, and the case package says so.
 - The audit log is tamper-evident, not tamper-proof: a database owner can drop the triggers, and the chain then reveals the edit. Anchoring the head hash elsewhere is not implemented.

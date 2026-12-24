@@ -46,7 +46,7 @@ class EvidenceItem:
     source_system: str
     record_ref: str
     retrieved_at: str
-    kind: str  # entity_profile | invoice | transaction | monthly_summary
+    kind: str  # invoice, transaction, signin, country_history, ... (see tools.py)
     provenance: dict[str, Any]
     payload: dict[str, Any]
     validation_status: str = "pending"  # pending | validated | rejected
@@ -69,7 +69,7 @@ class Fact:
     """A number the claim states, recomputable from cited evidence."""
 
     label: str
-    agg: str  # sum | count | max | min | median | count_where
+    agg: str  # sum | count | max | min | median | count_where | span_minutes
     field: str | None
     evidence_ids: list[str]
     value: float

@@ -10,19 +10,23 @@ from __future__ import annotations
 
 import re
 import statistics
+from datetime import datetime, timedelta
 from typing import Any
 
 from proofline.analysis import booked_invoice_ids, paid_invoice_ids, tax_mismatch
 from proofline.contracts import Claim, EvidenceItem, Fact
 from proofline.evidence import EvidenceStore
 
+IP = r"\b\d{1,3}(?:\.\d{1,3}){3}\b"
 ID_RE = re.compile(
-    r"\b[A-Z]{2,5}-[A-Za-z0-9-]*\d[A-Za-z0-9-]*\b"   # INV-0007, ORC-2026-0107, EV-0003
+    IP + r"|\b[A-Z]{2,5}-[A-Za-z0-9-]*\d[A-Za-z0-9-]*\b"   # INV-0007, ORC-2026-0107, EV-0003
     r"|\bE\d{3}\b"                                    # entity ids
     r"|\b\d{4}-\d{2}(?:-\d{2})?\b"                    # dates and months
 )
 NUM_RE = re.compile(r"\d[\d,]*(?:\.\d+)?")
-RECORD_ID_RE = re.compile(r"\b(?:INV|TXN|CRN|JE)-\d+\b|\bE\d{3}\b")
+RECORD_ID_RE = re.compile(IP + r"|\b(?:INV|TXN|CRN|JE|LGN|IPD)-\d+\b|\bACC-[NP]\d+\b|\bE\d{3}\b")
+COUNTRY_RE = re.compile(r"\b[A-Z]{2}\b")
+NOT_A_COUNTRY = {"IP", "OS"}                          # two capitals that sign-in sentences may use
 DATE_RE = re.compile(r"(?<![\w-])\d{4}-\d{2}(?:-\d{2})?(?![\w-])")
 HEDGE_RE = re.compile(r"\b(cannot|can not|could not|not|un)\s*(be\s+)?confirm\w*", re.IGNORECASE)
 LEGAL_RE = re.compile(
@@ -43,12 +47,18 @@ def _unbooked(item: EvidenceItem, store: EvidenceStore) -> bool:
 
 
 PREDICATES = {
+    "succeeded": lambda item, store: item.kind == "signin" and item.payload["success"] == 1,
+    "failed": lambda item, store: item.kind == "signin" and item.payload["success"] == 0,
     "tax_mismatch": lambda item, store: tax_mismatch(item),
     "unsettled": _unsettled,
     "unbooked": _unbooked,
 }
 # An absence can only be claimed when the records it is judged against were collected.
 PREDICATE_NEEDS = {"unsettled": "transaction", "unbooked": "journal_entry"}
+
+
+def _moment(text: str) -> datetime:
+    return datetime.fromisoformat(text.replace("Z", "+00:00"))
 
 
 def compute_fact(fact: Fact, store: EvidenceStore) -> float:
@@ -66,6 +76,9 @@ def compute_fact(fact: Fact, store: EvidenceStore) -> float:
         if need and not store.validated(need):
             raise ValueError(f"predicate '{fact.pred}' needs validated {need} evidence")
         return float(sum(1 for i in items if pred(i, store)))
+    if fact.agg == "span_minutes":                    # whole minutes between the first and the last record
+        times = [_moment(i.payload[fact.field]) for i in items]
+        return float((max(times) - min(times)).total_seconds() // 60)
     values = [i.payload[fact.field] for i in items]
     return float({"sum": sum, "max": max, "min": min, "median": statistics.median}[fact.agg](values))
 
@@ -99,6 +112,15 @@ def _check(check: dict[str, Any], store: EvidenceStore) -> str | None:
         ok = sum(p[check["field"]] for p in ps[:-1]) > ps[-1][check["field"]]
     elif op == "differs":         # one field of the first record against one of the second
         ok = ps[0][check["fields"][0]] != ps[1][check["fields"][1]]
+    elif op == "value_is_new":    # the first record holds a value that none of the others holds
+        ok = len(ps) > 1 and ps[0][check["field"]] not in {p[check["field"]] for p in ps[1:]}
+    elif op == "within_day_before":   # every other record is at most 24 hours older than the first
+        at = _moment(ps[0]["login_at"])
+        ok = all(at - timedelta(hours=24) <= _moment(p["login_at"]) < at for p in ps[1:])
+    elif op == "consecutive_successes":   # no other collected success lies between the two
+        first, last = ps[0]["login_at"], ps[-1]["login_at"]
+        ok = first < last and not any(first < i.payload["login_at"] < last and i.payload["success"] == 1
+                                      for i in store.validated("signin"))
     elif op == "all_pred":
         ok = all(PREDICATES[check["pred"]](i, store) for i in items if i)
     else:
@@ -156,6 +178,11 @@ def verify_claim(claim: Claim, store: EvidenceStore) -> Claim:
     for rid in set(RECORD_ID_RE.findall(claim.statement)):
         if rid not in known:
             reasons.append(f"uncited_record_id:{rid}")
+    # A swapped country code would turn the sentence around, so codes must be cited as well.
+    if any(i.kind in ("signin", "country_history") for i in cited):
+        for code in set(COUNTRY_RE.findall(stripped)) - NOT_A_COUNTRY:
+            if code not in known:
+                reasons.append(f"uncited_country:{code}")
     # Dates are not numbers to recompute, but they must still occur in the cited records.
     dates = {v for v in known if DATE_RE.fullmatch(v)}
     for day in set(DATE_RE.findall(claim.statement)):

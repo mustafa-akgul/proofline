@@ -3996,7 +3996,7 @@
       "call_id": "call-0010",
       "decision": "allow",
       "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
+      "policy_ref": "proofline-policy/v2",
       "role": "investigation-agent",
       "checked_at": "2026-11-02T09:02:05Z"
     },
@@ -4004,7 +4004,7 @@
       "call_id": "call-0011",
       "decision": "allow",
       "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
+      "policy_ref": "proofline-policy/v2",
       "role": "investigation-agent",
       "checked_at": "2026-11-02T09:02:09Z"
     },
@@ -4012,7 +4012,7 @@
       "call_id": "call-0012",
       "decision": "allow",
       "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
+      "policy_ref": "proofline-policy/v2",
       "role": "investigation-agent",
       "checked_at": "2026-11-02T09:02:40Z"
     },
@@ -4020,7 +4020,7 @@
       "call_id": "call-0013",
       "decision": "allow",
       "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
+      "policy_ref": "proofline-policy/v2",
       "role": "investigation-agent",
       "checked_at": "2026-11-02T09:03:06Z"
     },
@@ -4028,7 +4028,7 @@
       "call_id": "call-0014",
       "decision": "allow",
       "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
+      "policy_ref": "proofline-policy/v2",
       "role": "investigation-agent",
       "checked_at": "2026-11-02T09:03:15Z"
     },
@@ -4036,7 +4036,7 @@
       "call_id": "call-0015",
       "decision": "allow",
       "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
+      "policy_ref": "proofline-policy/v2",
       "role": "investigation-agent",
       "checked_at": "2026-11-02T09:03:20Z"
     },
@@ -4044,7 +4044,7 @@
       "call_id": "call-0016",
       "decision": "allow",
       "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
+      "policy_ref": "proofline-policy/v2",
       "role": "investigation-agent",
       "checked_at": "2026-11-02T09:03:48Z"
     },
@@ -4052,7 +4052,7 @@
       "call_id": "call-0017",
       "decision": "allow",
       "reason": "ok",
-      "policy_ref": "proofline-policy/v1",
+      "policy_ref": "proofline-policy/v2",
       "role": "investigation-agent",
       "checked_at": "2026-11-02T09:03:52Z"
     }
